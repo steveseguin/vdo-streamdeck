@@ -40,7 +40,7 @@ Leave **Director mixer room** selected, enter your **Room name**, then click **O
 
 <img src="assets/guide-open-mixer.png" width="420" alt="Page settings: Director mixer room is selected, the example room is my-interview, and the Open VDO.Ninja button is below the hidden page link.">
 
-Already have a page open? Use [an existing page](#use-an-existing-page-or-a-camera) to keep its options. For Alpha, see [Use VDO.Ninja alpha](#use-vdoninja-alpha).
+Already have a page open? Use [an existing page](#use-an-existing-page-or-a-camera) to keep its options.
 
 ### Check the connection
 
@@ -155,7 +155,7 @@ Guest controls need a director or Mixer page. Choose how a button finds its gues
 <details>
 <summary><strong>Keep an existing page, or choose a different page type</strong></summary>
 
-If the page URL already contains `api=`, paste the full URL into **Connection key or VDO.Ninja link**, then click **Test connection**. The plugin keeps the link's options, including `/alpha/`.
+If the page URL already contains `api=`, paste the full URL into **Connection key or VDO.Ninja link**, then click **Test connection**. The plugin keeps the room, password, and other options in your link.
 
 For a link without `api=`, choose **Existing VDO.Ninja URL** under **Page to control**. Paste the link, then open the generated link in place of the original page.
 
@@ -170,16 +170,16 @@ For a link without `api=`, choose **Existing VDO.Ninja URL** under **Page to con
 
 </details>
 
-### Use VDO.Ninja alpha
+### Use a self-hosted or preview site
 
 <details>
-<summary><strong>Connect to Alpha for the newest VDO.Ninja features</strong></summary>
+<summary><strong>Change the VDO.Ninja site used for new links</strong></summary>
 
 1. Expand **Connect VDO.Ninja**, then **Advanced and self-hosted setup**.
-2. Set **VDO.Ninja base URL** to `https://vdo.ninja/alpha/`.
+2. Set **VDO.Ninja base URL** to the address of your installation or preview site. The default is `https://vdo.ninja/`.
 3. Close the old controlled tab, click **Open VDO.Ninja**, and test again.
 
-Director links stay under `/alpha/mixer`. For **Existing VDO.Ninja URL**, edit that URL to include `/alpha/` instead; changing the base URL does not change an existing link.
+For **Existing VDO.Ninja URL**, edit the address in the link itself.
 
 </details>
 

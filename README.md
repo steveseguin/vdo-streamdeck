@@ -48,7 +48,7 @@ The connection panel:
 
 **Guest position** means G1, G2, and so on in the VDO.Ninja director. A **mixer slot** is where a guest appears in the output. Use a director or mixer page for guest controls.
 
-For PTZ, open the camera page with `&ptz` and approve camera-control permission. **Activate Guest** requires VDO.Ninja v30.2 or newer. For the newest VDO.Ninja features, [connect to alpha](docs/getting-started.md#use-vdoninja-alpha).
+For PTZ, open the camera page with `&ptz` and approve camera-control permission. **Activate Guest** requires VDO.Ninja v30.2 or newer.
 
 ## Keep your connection private
 
