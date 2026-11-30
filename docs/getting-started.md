@@ -10,7 +10,7 @@ Already connected? Jump to [Mixer layouts](#mixer-slots-and-layouts), [guest con
 
 ## ① Install the plugin
 
-You need **Stream Deck 6.8+**, Stream Deck hardware or **Stream Deck Mobile**, and a browser such as Chrome or Edge.
+You need **Stream Deck 6.9+**, Stream Deck hardware or **Stream Deck Mobile**, and a browser such as Chrome or Edge.
 
 1. **[Download the latest plugin](https://github.com/steveseguin/vdo-streamdeck/releases/latest).**
 2. Under **Assets**, choose **ninja.vdo.streamdeck.streamDeckPlugin**.

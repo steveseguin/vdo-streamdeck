@@ -38,7 +38,7 @@ Install Node.js 20+ for development, then run from the repository root:
 cd plugin
 npm ci
 npm run build
-npx @elgato/cli@1.7.4 pack ninja.vdo.streamdeck.sdPlugin --no-update-check
+npx @elgato/cli@1.10.5 pack ninja.vdo.streamdeck.sdPlugin --no-update-check
 ```
 
 The build output is `ninja.vdo.streamdeck.sdPlugin/`. Double-click the resulting `ninja.vdo.streamdeck.streamDeckPlugin` file to install. To replace an existing package file when rebuilding, add `-f` to the pack command.
@@ -46,8 +46,8 @@ The build output is `ninja.vdo.streamdeck.sdPlugin/`. Double-click the resulting
 For local development, link the bundle to Stream Deck:
 
 ```text
-npx @elgato/cli@1.7.4 link ninja.vdo.streamdeck.sdPlugin
-npx @elgato/cli@1.7.4 restart ninja.vdo.streamdeck
+npx @elgato/cli@1.10.5 link ninja.vdo.streamdeck.sdPlugin
+npx @elgato/cli@1.10.5 restart ninja.vdo.streamdeck
 ```
 
 Icons are generated. Edit `scripts/icon-set.mjs` and run `npm run assets`; changes made directly under `imgs/` are overwritten by the next build.
@@ -61,7 +61,7 @@ Icons are generated. Edit `scripts/icon-set.mjs` and run `npm run assets`; chang
 5. Press `Test connection`.
 6. Add `Local Control`, `Select Guest`, `Guest Command`, `Guest Scene`, `Guests List`, `Mixer Control`, `PTZ Key`, `PTZ Dial`, `Value Dial`, or `Custom Command` actions.
 
-The manifest targets the Node 20 runtime bundled with Stream Deck 6.8+; newer local Node versions work for development.
+The manifest targets the Node 20 runtime bundled with Stream Deck 6.9+; newer local Node versions work for development.
 
 ### Guests List
 
@@ -76,8 +76,8 @@ node node_modules/vitest/vitest.mjs run --maxWorkers=2
 npm run check
 npm run build
 npm run test:runtime
-npx @elgato/cli@1.7.4 validate ninja.vdo.streamdeck.sdPlugin --no-update-check
-npx @elgato/cli@1.7.4 pack ninja.vdo.streamdeck.sdPlugin --dry-run -f --no-update-check
+npx @elgato/cli@1.10.5 validate ninja.vdo.streamdeck.sdPlugin --no-update-check
+npx @elgato/cli@1.10.5 pack ninja.vdo.streamdeck.sdPlugin --dry-run -f --no-update-check
 ```
 
 `pack` refuses to run when a `.streamDeckPlugin` file from an earlier build is already there, so `-f` keeps the dry run repeatable.

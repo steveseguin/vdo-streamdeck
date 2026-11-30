@@ -10,7 +10,7 @@ The plugin controlling a live director room with two test guests. The keys on th
 
 ## Install and connect
 
-Requires the Stream Deck app **6.8+** on Windows 10+ or macOS 12+, and Stream Deck hardware or Stream Deck Mobile. Dial actions need Stream Deck +. The plugin is in beta and is not yet in the Elgato Marketplace.
+Requires the Stream Deck app **6.9+** on Windows 10+ or macOS 12+, and Stream Deck hardware or Stream Deck Mobile. Dial actions need Stream Deck +. The plugin is in beta and is not yet in the Elgato Marketplace.
 
 1. Download **ninja.vdo.streamdeck.streamDeckPlugin** from the latest release, then double-click it to install.
 2. In Stream Deck, drag **Connection Status** onto an empty key.

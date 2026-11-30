@@ -54,10 +54,10 @@ jobs:
               run: npm run test:runtime
 
             - name: Validate plugin
-              run: npx --yes @elgato/cli@1.7.4 validate ninja.vdo.streamdeck.sdPlugin --no-update-check
+              run: npx --yes @elgato/cli@1.10.5 validate ninja.vdo.streamdeck.sdPlugin --no-update-check
 
             - name: Package plugin
-              run: npx --yes @elgato/cli@1.7.4 pack ninja.vdo.streamdeck.sdPlugin --no-update-check
+              run: npx --yes @elgato/cli@1.10.5 pack ninja.vdo.streamdeck.sdPlugin --no-update-check
 
             - name: Upload installable plugin
               uses: actions/upload-artifact@v4

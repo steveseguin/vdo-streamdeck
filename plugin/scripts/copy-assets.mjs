@@ -2,6 +2,7 @@ import { copyFile, mkdir, readdir, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 const files = [
+  ["THIRD_PARTY_NOTICES.txt", "ninja.vdo.streamdeck.sdPlugin/THIRD_PARTY_NOTICES.txt"],
   ["manifest.json", "ninja.vdo.streamdeck.sdPlugin/manifest.json"],
   ["ui/global-settings.html", "ninja.vdo.streamdeck.sdPlugin/ui/global-settings.html"],
   ["ui/action-settings.html", "ninja.vdo.streamdeck.sdPlugin/ui/action-settings.html"],
