@@ -29,6 +29,7 @@ export function normalizeGlobalSettings(settings: Partial<GlobalSettings> | unde
 export function normalizeLocalControlSettings(settings: Partial<LocalControlSettings> | undefined): LocalControlSettings {
 	return {
 		command: stringOrEmpty(settings?.command) || "mic",
+		screenShareMode: settings?.screenShareMode,
 		behavior: normalizeLocalBehavior(settings?.behavior),
 		dangerousConfirm: settings?.dangerousConfirm !== false,
 		title: titleOrEmpty(settings?.title),

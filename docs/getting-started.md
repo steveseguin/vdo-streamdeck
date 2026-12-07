@@ -75,11 +75,14 @@ Press the key to mute or unmute that page's microphone. The page must have a mic
 | Switch a Mixer layout | **Mixer Control** | **Mixer layout**, then a layout number. [See below](#mixer-slots-and-layouts). |
 | Mute a guest | **Guest Command** | **Mic**, choose the guest, then **Turn off**. |
 | Toggle my camera | **Local Control** | **Camera** → **Toggle**. |
+| Share a screen alongside my camera | **Local Control** | Choose **Screen Share**, then **Match page button** to follow the publisher's toolbar, or **Add screen on the same connection** to keep the camera. Choose the screen in the publisher's browser. Press the key again to stop. |
 | Hold to talk | **Local Control** | **Mic** → **Hold to talk**. |
 | Hold to talk with an OBS mic | **Local Control** | **Mic** > **Hold to talk** > **Control OBS mic**. [Setup](captions-and-obs.md). |
 | Start / stop recording | Two **Local Control** keys | **Record** → **Start recording** on one; **Stop recording** on the other. |
 | Add a guest to a scene | **Guest Scene** | Choose the guest and scene, then **Toggle**. |
 | See connected guests | **Guests List** | **All connected guests**. |
+
+For an existing Screen Share key, change **Screen share mode** from **Replace camera** to **Match page button**. Mode selection requires a publisher page that supports the `screenshare` API action.
 
 Reload, hangup, recovery, and transfer actions ask for a second press by default. Press again promptly when the key says **Press again**.
 

@@ -63,7 +63,7 @@ Feedback to support first:
 | Local Speaker | `speaker` | none | `true`, `false`, `toggle` |
 | Local Playback Volume | `volume` | none | `0` to `200` |
 | Local Record | `record` | none | `true`, `false` |
-| Screen Share | `togglescreenshare` | none | none |
+| Screen Share | `screenshare` | none | `auto`, `1`, `2`, or `3`. Saved keys without a mode use `togglescreenshare`. |
 | Raise Hand | `togglehand` / `raisehand` | none | none |
 | Hang Up | `hangup` | none | none |
 | Reload Page | `reload` | none | none |

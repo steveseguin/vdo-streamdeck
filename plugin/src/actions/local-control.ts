@@ -105,7 +105,10 @@ export class LocalControlAction extends SingletonAction<LocalControlSettings> {
 
 		try {
 			const payload = buildLocalControlPayload(settings);
-			await vdoClient.sendCommand(payload);
+			const callback = await vdoClient.sendCommand(payload);
+			if (payload.action === "screenshare" && callback.result === false) {
+				throw new Error("Screen sharing is unavailable for this publisher or mode.");
+			}
 			clearActionError(ev.action);
 			await ev.action.showOk();
 		} catch (error) {

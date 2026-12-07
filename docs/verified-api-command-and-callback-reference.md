@@ -176,6 +176,7 @@ These commands run when no `target` is provided.
 | `raisehand` | none | Calls `raisehand()` and returns hand state. |
 | `togglehand` | none | Alias of `raisehand`. |
 | `togglescreenshare` | none | Calls `toggleScreenShare()` and returns `session.screenShareState`; browser permission prompts still apply. |
+| `screenshare` | omitted, `null`, `"auto"`, or mode 1, 2, 3 (number or string) | Toggles screen sharing on the local publisher. Auto follows the toolbar and its `&sstype`. Mode 1 replaces the camera, 2 publishes a separate stream ID, and 3 adds the screen on the existing connection. Returns `true` when the request is accepted, including while waiting for the browser picker. Returns `false` for an invalid mode, guest target, or unavailable request. |
 | `chat` | optional value | Toggles chat UI via `toggleChat(value)` and returns `session.chat`. |
 | `speaker` | `true`, `false`, `"toggle"` | `true` un-mutes playback, `false` mutes playback; returns `session.speakerMuted`. |
 | `mic` | `true`, `false`, `"toggle"` | `true` un-mutes local mic, `false` mutes; returns `session.muted`. |

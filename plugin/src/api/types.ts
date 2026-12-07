@@ -106,6 +106,7 @@ export type GuestTargetMode = "slot" | "streamId" | "firstHeld" | "selected";
 
 export interface LocalControlSettings extends JsonObject {
 	command?: string;
+	screenShareMode?: "auto" | "1" | "2" | "3";
 	behavior?: "toggle" | "on" | "off" | "press" | "pushToTalk" | "pushToMute";
 	dangerousConfirm?: boolean;
 	title?: string;

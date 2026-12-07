@@ -56,6 +56,15 @@ describe("command registry", () => {
 		});
 	});
 
+	it("uses the mode-aware command only for screen-share keys saved with a mode", () => {
+		for (const screenShareMode of ["auto", "1", "2", "3"] as const) {
+			expect(buildLocalControlPayload({ command: "screenshare", screenShareMode })).toEqual({
+				action: "screenshare", value: screenShareMode
+			});
+		}
+		expect(buildLocalControlPayload({ command: "hand", screenShareMode: "3" })).toEqual({ action: "togglehand" });
+	});
+
 	it("maps record toggle to start because VDO record has no toggle command", () => {
 		expect(buildLocalControlPayload({ command: "record", behavior: "toggle" })).toEqual({
 			action: "record",

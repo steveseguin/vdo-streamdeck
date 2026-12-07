@@ -306,6 +306,10 @@ export function buildLocalControlPayload(settings: LocalControlSettings): VdoCom
 		throw new Error("Momentary local control requires a key phase");
 	}
 	const definition = getLocalControlDefinition(settings.command);
+	// Saved screen-share keys without a mode use the original command, including on older pages.
+	if (definition.id === "screenshare" && settings.screenShareMode !== undefined) {
+		return { action: "screenshare", value: settings.screenShareMode };
+	}
 	const payload: VdoCommandPayload = { action: definition.action };
 	const value = behaviorToValue(settings.behavior || "toggle", definition);
 

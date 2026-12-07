@@ -546,6 +546,15 @@
       <option value="reload">Reload Page</option>
       <option value="hangup">Hang Up</option>
     </select>
+    <div id="screenShareModeGroup" class="hidden">
+      <label for="screenShareMode">Screen share mode</label>
+      <select id="screenShareMode">
+        <option value="auto">Match page button</option>
+        <option value="1">Replace camera</option>
+        <option value="2">Add screen with its own stream ID</option>
+        <option value="3">Add screen on the same connection</option>
+      </select>
+    </div>
     <div id="localBehaviorGroup">
       <label for="behavior">Press behavior</label>
       <select id="behavior">
@@ -1219,6 +1228,7 @@
 
       if (actionUuid === "ninja.vdo.streamdeck.local-control") {
         byId("localCommand").value = actionSettings.command || "mic";
+        byId("screenShareMode").value = actionSettings.screenShareMode || (actionSettings.command === "screenshare" ? "1" : "auto");
         byId("behavior").value = actionSettings.behavior || "toggle";
         byId("obsSync").checked = actionSettings.obsSync === true;
         renderObsInputs();
@@ -1381,7 +1391,7 @@
         byId(id).onchange = saveGlobal;
       });
 
-      ["localCommand", "behavior", "localTitle", "dangerousConfirm", "obsSync", "obsInput"].forEach(id => {
+      ["localCommand", "screenShareMode", "behavior", "localTitle", "dangerousConfirm", "obsSync", "obsInput"].forEach(id => {
         byId(id).oninput = saveAction;
         byId(id).onchange = saveAction;
       });
@@ -1699,6 +1709,11 @@
       if (actionUuid === "ninja.vdo.streamdeck.local-control") {
         let behavior = byId("behavior").value;
         const command = byId("localCommand").value;
+        if (command === "screenshare" && actionSettings.command !== command) {
+          byId("screenShareMode").value = "auto";
+        }
+        const screenShareMode = byId("screenShareMode").value;
+        const legacyShare = actionSettings.command === "screenshare" && !actionSettings.screenShareMode && screenShareMode === "1";
         if (command === "record" && (behavior === "toggle" || behavior === "press" || behavior === "pushToTalk" || behavior === "pushToMute")) {
           behavior = "on";
           byId("behavior").value = behavior;
@@ -1714,6 +1729,7 @@
           title: byId("localTitle").value,
           dangerousConfirm: byId("dangerousConfirm").checked
         };
+        if (command === "screenshare" && !legacyShare) actionSettings.screenShareMode = screenShareMode;
         renderLocalSettings();
       } else if (actionUuid === "ninja.vdo.streamdeck.select-guest") {
         const targetMode = byId("selectTargetMode").value;
@@ -1937,6 +1953,7 @@
 
     function renderLocalSettings() {
       const command = byId("localCommand").value || "mic";
+      byId("screenShareModeGroup").classList.toggle("hidden", command !== "screenshare");
       const obsAvailable = command === "mic" && byId("behavior").value === "pushToTalk";
       byId("obsSyncGroup").classList.toggle("hidden", !obsAvailable);
       byId("obsSettings").classList.toggle("hidden", !obsAvailable || !byId("obsSync").checked);
