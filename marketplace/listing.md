@@ -12,6 +12,8 @@ Add the Connection Status key, generate a private connection key, and open your 
 
 Requires Stream Deck 6.9 or later and an open VDO.Ninja browser page. Guest and mixer controls need a director or mixer page. Dial actions require Stream Deck +.
 
+AI assisted with the layout of the Marketplace images and video.
+
 ## Release notes
 
 Initial Marketplace version with 11 actions for local controls, guest selection and scenes, mixer layouts, PTZ, audio adjustments, and custom commands.
