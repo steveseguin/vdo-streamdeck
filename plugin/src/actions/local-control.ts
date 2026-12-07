@@ -146,7 +146,8 @@ export class LocalControlAction extends SingletonAction<LocalControlSettings> {
 		}
 		const settings = normalizeLocalControlSettings(rawSettings || (await actionContext.getSettings<LocalControlSettings>()));
 		const definition = getLocalControlDefinition(settings.command);
-		await setCommandIcon(actionContext, definition.icon, !definition.stateField);
+		const unknownShareState = definition.id === "screenshare" && sessionStore.getLocalBoolean("screenShareActive") === undefined;
+		await setCommandIcon(actionContext, definition.icon, !definition.stateField || unknownShareState);
 		const label = settings.title || definition.label;
 		if (!settings.obsSync && this.isTrackInactive(definition)) {
 			await actionContext.setState(0);

@@ -73,6 +73,7 @@ export interface StreamState extends JsonObject {
 	directorMuted?: boolean;
 	directorVideoHide?: boolean;
 	speakerMuted?: boolean;
+	screenShareActive?: boolean;
 	scenes?: JsonObject;
 	others?: JsonObject;
 	videoVolume?: number;

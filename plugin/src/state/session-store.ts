@@ -143,6 +143,8 @@ export class SessionStore {
 			this.patchLocal({ videoMuted: toBoolean(update.value) });
 		} else if (update.action === "speakerMuted") {
 			this.patchLocal({ speakerMuted: toBoolean(update.value) });
+		} else if (update.action === "screenShareActive" && typeof update.value === "boolean" && (!update.streamID || update.streamID === this.localStreamId)) {
+			this.patchLocal({ screenShareActive: update.value });
 		} else if (update.action === "seeding") {
 			this.patchLocal({ seeding: toBoolean(update.value) });
 		} else if (update.action === "director") {
@@ -198,6 +200,10 @@ export class SessionStore {
 			};
 			this.details.set(normalized.streamID, normalized);
 			if (normalized.localStream || normalized.localstream) {
+				// A separate screen tally is also marked local. Its publisher owns the controls.
+				if (normalized.streamID.endsWith(":s") && this.details.get(normalized.streamID.slice(0, -2))?.localStream) {
+					continue;
+				}
 				this.localStreamId = normalized.streamID;
 			}
 		}

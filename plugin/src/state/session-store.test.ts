@@ -43,6 +43,24 @@ describe("SessionStore", () => {
 		expect(store.getLocalBoolean("muted")).toBe(false);
 	});
 
+	it("reads screen sharing from the publisher on connect and on live updates", () => {
+		const store = new SessionStore();
+		const publisher = { streamID: "cam", localStream: true, screenSharing: false };
+		store.applyCallback({ action: "getDetails", result: { cam: publisher } });
+		expect(store.getLocalBoolean("screenShareActive")).toBeUndefined();
+
+		store.applyCallback({ action: "getDetails", result: {
+			cam: { ...publisher, screenShareActive: true },
+			"cam:s": { streamID: "cam:s", localStream: true, tally: ["screen"] }
+		} });
+		expect(store.getLocalBoolean("screenShareActive")).toBe(true);
+		store.applyUpdate({ action: "screenShareActive", streamID: "other", value: false });
+		expect(store.getLocalBoolean("screenShareActive")).toBe(true);
+		store.applyUpdate({ action: "screenShareActive", streamID: "cam", value: false });
+		expect(store.getLocalBoolean("screenShareActive")).toBe(false);
+		expect(store.getStream("cam:s")?.screenShareActive).toBeUndefined();
+	});
+
 	it("merges partial details updates without dropping existing room state", () => {
 		const store = new SessionStore();
 		store.applyCallback({

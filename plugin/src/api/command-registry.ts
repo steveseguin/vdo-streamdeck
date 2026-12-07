@@ -11,7 +11,7 @@ import type {
 	VdoCommandPayload
 } from "./types.js";
 
-export type LocalControlStateField = "muted" | "videoMuted" | "speakerMuted" | "seeding";
+export type LocalControlStateField = "muted" | "videoMuted" | "speakerMuted" | "seeding" | "screenShareActive";
 export type LocalControlTrackField = "audioTrack" | "videoTrack";
 
 export type LocalControlDefinition = {
@@ -82,6 +82,7 @@ export const LOCAL_CONTROLS: Record<string, LocalControlDefinition> = {
 		icon: "share",
 		label: "Share",
 		action: "togglescreenshare",
+		stateField: "screenShareActive",
 		pressOnly: true
 	},
 	hand: {
