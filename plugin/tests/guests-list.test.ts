@@ -88,6 +88,23 @@ describe("guests list", () => {
 		const svg = renderGuestsListSvg(["A very long guest label that cannot fit"], 24);
 		expect(svg).toContain("…");
 	});
+
+	it("fits wide names and the scene count before shortening the lines", () => {
+		const svg = renderGuestsListSvg(["Scene 3 (2)", "1 WWWWWW", "2 李小明和朋友"], 24);
+		expect(svg).toContain("Scene 3 (2)");
+		expect(svg).toContain("1 WWWWWW");
+		expect(svg).toContain("2 李小明和朋友");
+		expect(svg).not.toContain('font-size="24"');
+	});
+
+	it("keeps guest labels literal and does not split emoji when shortening them", () => {
+		const label = "Ca$$ie {streamID}";
+		expect(buildGuestsListLines({}, [{ ...choices[0], label }])).toEqual(["1 " + label]);
+		const image = renderGuestsListImage(["1 " + "🎤".repeat(14)], 24);
+		const svg = Buffer.from(image.split(",")[1], "base64").toString("utf8");
+		expect(svg).toContain("🎤…");
+		expect(svg).not.toContain("\uFFFD");
+	});
 });
 
 describe("guests list lifecycle and API positions", () => {

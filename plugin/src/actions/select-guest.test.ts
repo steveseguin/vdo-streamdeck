@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { StreamChoice } from "../api/types.js";
 import { normalizeSelectGuestSettings } from "../api/settings.js";
-import { cycleGuestSelection, renderSelectTitle } from "./select-guest.js";
+import { cycleGuestSelection, renderSelectTitle, SelectGuestAction } from "./select-guest.js";
+import { selectedTargetStore, sessionStore } from "../services.js";
 
 const choices: StreamChoice[] = [
 	{ streamID: "guest-a", label: "Guest A", position: 1 },
@@ -19,6 +20,19 @@ describe("guest selection cycling", () => {
 		expect(cycleGuestSelection(choices, "next", "missing")).toBe("guest-a");
 		expect(cycleGuestSelection(choices, "next", "guest-b")).toBe("guest-a");
 		expect(cycleGuestSelection(choices, "previous", "guest-a")).toBe("guest-b");
+	});
+
+	it("keeps a manual UUID selected and cycles from its actual guest", async () => {
+		const roster = [{ ...choices[0], UUID: "uuid-a" }, choices[1], { ...choices[2], UUID: "uuid-b" }];
+		sessionStore.applyCallback({ action: "getDetails", result: { a: roster[0], b: roster[2] } });
+		const action = { id: "fixed", setTitle: vi.fn(), setState: vi.fn(), showOk: vi.fn() };
+		const settings = { mode: "fixed", targetMode: "streamId", target: "uuid-a", title: "{label} {state}" };
+		await new SelectGuestAction().onKeyDown({ action, payload: { settings } } as never);
+		expect(selectedTargetStore.getSelectedStreamID()).toBe("uuid-a");
+		expect(action.setTitle).toHaveBeenLastCalledWith("Guest A Selected");
+		expect(cycleGuestSelection(roster, "next", "uuid-a")).toBe("guest-b");
+		expect(cycleGuestSelection(roster, "previous", "uuid-b")).toBe("guest-a");
+		selectedTargetStore.clear();
 	});
 
 	it("keeps internal newlines in custom titles through token replacement", () => {

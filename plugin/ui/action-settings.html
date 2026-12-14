@@ -775,7 +775,7 @@
 
     <label for="selectTitle">Title template</label>
     <textarea id="selectTitle" rows="4" spellcheck="false" placeholder="{slot} {label} {streamID} {state}"></textarea>
-    <div class="hint">Guest Command and Guest Scene actions can use target mode <code>Selected guest</code>. Tokens: <code>{slot}</code> <code>{label}</code> <code>{streamID}</code> <code>{mode}</code> <code>{state}</code> Press Enter for a new line. Newlines render as line breaks on the key.</div>
+    <div class="hint">Tokens: <code>{slot}</code> <code>{label}</code> <code>{streamID}</code> <code>{mode}</code> <code>{state}</code> Press Enter for a new line.</div>
   </section>
 
   <section id="guestSceneSettings" class="hidden">
@@ -910,7 +910,7 @@
 
     <label for="mixerTitle">Title template</label>
     <textarea id="mixerTitle" rows="4" spellcheck="false" placeholder="{slot} {label} {destinationSlot}"></textarea>
-    <div class="hint">Slot assignment tokens: <code>{slot}</code> <code>{label}</code> <code>{streamID}</code> <code>{destinationSlot}</code> Press Enter for a new line.</div>
+    <div class="hint"><span id="mixerTitleTokens">Tokens: <code>{slot}</code> <code>{label}</code> <code>{streamID}</code> <code>{destinationSlot}</code> </span>Press Enter for a new line.</div>
   </section>
 
   <section id="ptzKeySettings" class="hidden">
@@ -1029,11 +1029,16 @@
       <option value="exposure">Exposure - local only</option>
     </select>
 
-    <label for="ptzDialStep">Step per tick</label>
-    <input id="ptzDialStep" type="text" placeholder="0.05">
-
-    <label for="ptzDialInterval">Send interval (ms)</label>
-    <input id="ptzDialInterval" type="number" min="20" step="10" placeholder="80">
+    <div class="row">
+      <div>
+        <label for="ptzDialStep">Step per tick</label>
+        <input id="ptzDialStep" type="text" placeholder="0.05">
+      </div>
+      <div>
+        <label for="ptzDialInterval">Send interval (ms)</label>
+        <input id="ptzDialInterval" type="number" min="20" step="10" placeholder="80">
+      </div>
+    </div>
 
     <label class="inline" for="ptzDialInvert">
       <input id="ptzDialInvert" type="checkbox">
@@ -1114,8 +1119,16 @@
       </select>
     </div>
 
-    <label for="valueDialValue">Current value</label>
-    <input id="valueDialValue" type="text" placeholder="100" aria-describedby="valueDialUnits">
+    <div class="row">
+      <div>
+        <label for="valueDialValue">Current value</label>
+        <input id="valueDialValue" type="text" placeholder="100" aria-describedby="valueDialUnits">
+      </div>
+      <div>
+        <label for="valueDialResetValue">Reset value</label>
+        <input id="valueDialResetValue" type="text" placeholder="100">
+      </div>
+    </div>
 
     <div class="row">
       <div>
@@ -1128,14 +1141,16 @@
       </div>
     </div>
 
-    <label for="valueDialStep">Step per tick</label>
-    <input id="valueDialStep" type="text" placeholder="5">
-
-    <label for="valueDialResetValue">Reset value</label>
-    <input id="valueDialResetValue" type="text" placeholder="100">
-
-    <label for="valueDialInterval">Send interval (ms)</label>
-    <input id="valueDialInterval" type="number" min="20" step="10" placeholder="100">
+    <div class="row">
+      <div>
+        <label for="valueDialStep">Step per tick</label>
+        <input id="valueDialStep" type="text" placeholder="5">
+      </div>
+      <div>
+        <label for="valueDialInterval">Send interval (ms)</label>
+        <input id="valueDialInterval" type="number" min="20" step="10" placeholder="100">
+      </div>
+    </div>
 
     <label class="inline" for="valueDialInvert">
       <input id="valueDialInvert" type="checkbox">
@@ -1200,8 +1215,7 @@
     let bound = false;
     let qrVisible = false;
     let keyVisible = false;
-    let latestConnectionState = "";
-    let latestCapabilities = null;
+    let latestStatus = null;
     let globalSettingsLoaded = false;
     let setupOpenInitialized = false;
     let lastConnectionKey = null;
@@ -1266,7 +1280,7 @@
       byId("obsPassword").value = globalSettings.obsPassword || "";
       renderLinkBuilder();
       updateKeyVisibility();
-      updateStatusIfConnectionChanged();
+      renderConnectionStatus();
       if (globalSettingsLoaded && !setupOpenInitialized) {
         setupOpenInitialized = true;
         byId("setupDetails").open =
@@ -1283,13 +1297,25 @@
       ].join("|");
     }
 
-    function updateStatusIfConnectionChanged() {
-      const connectionKey = connectionSettingsKey(globalSettings);
-      if (connectionKey === lastConnectionKey) {
-        return;
+    function renderConnectionStatus() {
+      // The first status and saved settings can arrive in either order.
+      if (globalSettingsLoaded) {
+        const connectionKey = connectionSettingsKey(globalSettings);
+        if (lastConnectionKey !== null && lastConnectionKey !== connectionKey) latestStatus = null;
+        lastConnectionKey = connectionKey;
       }
-      lastConnectionKey = connectionKey;
-      updateStatus("warn", statusMessage(globalSettings.apiKey ? "unknown" : "missing-key"));
+      const key = byId("apiKey").value.trim();
+      if (/^https?:/i.test(key)) {
+        updateStatus("warn", "Link not imported. Paste a full link with an api key, or use Generate secure key.");
+      } else if (!key || key !== (globalSettings.apiKey || "").trim() || !latestStatus) {
+        updateStatus("warn", statusMessage(key ? "unknown" : "missing-key"));
+      } else {
+        const state = latestStatus.state || "";
+        const waiting = ["no-page", "timeout", "connecting", "missing-key"].includes(state);
+        updateStatus(latestStatus.ok === true ? "ok" : waiting ? "warn" : "error",
+          (latestStatus.message || statusMessage(state)) + transportStatusSuffix(latestStatus.transport));
+      }
+      renderCapabilityHint();
     }
 
     function renderAction() {
@@ -1456,6 +1482,11 @@
       ["apiKey", "apiHost", "apiProtocol", "commandTransport", "timeout", "detailsPoll", "obsPort", "obsPassword"].forEach(id => {
         byId(id).onchange = saveGlobal;
       });
+      // Make the buttons usable immediately, but save only the finished key.
+      byId("apiKey").oninput = function() {
+        renderLinkBuilder();
+        renderConnectionStatus();
+      };
       byId("apiKey").onpaste = function(event) {
         const text = event.clipboardData && event.clipboardData.getData("text");
         if (!text || !/^https?:/i.test(text.trim())) return;
@@ -1624,7 +1655,8 @@
       };
       byId("testConnection").onclick = function() {
         if (saveGlobal() === false) return;
-        updateStatus("warn", "Testing for a VDO.Ninja page using this key...");
+        latestStatus = { state: "connecting", message: "Testing for a VDO.Ninja page using this key..." };
+        renderConnectionStatus();
         sendToPlugin({ type: "testConnection" });
       };
       byId("testObs").onclick = function() {
@@ -1739,7 +1771,7 @@
           updateCopyState("Page link and API key imported. Keep that page open, then test the connection.");
         } catch (error) {
           renderLinkBuilder();
-          updateStatus("warn", "Link not imported. Paste a full link with an api key, or use Generate secure key.");
+          renderConnectionStatus();
           return false;
         }
       }
@@ -1761,7 +1793,7 @@
         obsPassword: byId("obsPassword").value
       };
       send({ event: "setGlobalSettings", context: propertyInspectorContext, payload: globalSettings });
-      updateStatusIfConnectionChanged();
+      renderConnectionStatus();
     }
 
     function saveAction() {
@@ -2088,6 +2120,8 @@
       const targetMode = byId("mixerTargetMode").value || "slot";
       byId("mixerLayoutGroup").classList.toggle("hidden", command !== "layout");
       byId("mixerTargetGroup").classList.toggle("hidden", command !== "setGuestSlot");
+      byId("mixerTitleTokens").classList.toggle("hidden", command !== "setGuestSlot");
+      byId("mixerTitle").placeholder = command === "setGuestSlot" ? "{slot} {label} {destinationSlot}" : "Optional title";
       byId("mixerGuestSlotGroup").classList.toggle("hidden", targetMode !== "slot");
       byId("mixerStreamGroup").classList.toggle("hidden", targetMode !== "streamId");
       byId("mixerMuteGroup").classList.toggle("hidden", command !== "muteAllGuests");
@@ -2105,6 +2139,7 @@
       }
       const mode = byId("ptzMode").value || "relative";
       byId("ptzTargetGroup").classList.toggle("hidden", scope !== "guest");
+      byId("ptzTitle").placeholder = scope === "guest" ? "{slot} {label} {control} {direction}" : "Optional title";
       byId("ptzSlotGroup").classList.toggle("hidden", targetMode !== "slot");
       byId("ptzStreamGroup").classList.toggle("hidden", targetMode !== "streamId");
       byId("ptzModeGroup").classList.toggle("hidden", control === "autofocus");
@@ -2127,6 +2162,7 @@
         byId("ptzDialControl").value = control;
       }
       byId("ptzDialTargetGroup").classList.toggle("hidden", scope !== "guest");
+      byId("ptzDialTitle").placeholder = scope === "guest" ? "{slot} {label} {control} {status}" : "Optional title";
       byId("ptzDialSlotGroup").classList.toggle("hidden", targetMode !== "slot");
       byId("ptzDialStreamGroup").classList.toggle("hidden", targetMode !== "streamId");
       byId("ptzDialDisableAutofocusGroup").classList.toggle("hidden", !(scope === "guest" && control === "focus"));
@@ -2150,6 +2186,7 @@
         byId("valueDialControl").value = "volume";
       }
       byId("valueDialTargetGroup").classList.toggle("hidden", scope !== "guest");
+      byId("valueDialTitle").placeholder = scope === "guest" ? "{slot} {label} {control} {value}{unit}" : "Optional title";
       byId("valueDialSlotGroup").classList.toggle("hidden", targetMode !== "slot");
       byId("valueDialStreamGroup").classList.toggle("hidden", targetMode !== "streamId");
       byId("valueDialBufferApplyGroup").classList.toggle("hidden", !(scope === "local" && control === "bufferDelay"));
@@ -2184,25 +2221,28 @@
       targetChoices.forEach(choice => {
         const option = document.createElement("option");
         option.value = choice.streamID || "";
-        const parts = [];
-        if (typeof choice.position === "number") parts.push("G" + choice.position);
-        parts.push(choice.label || choice.streamID || "Guest");
-        if (choice.director) parts.push("director");
-        if ((choice.streamID || "").endsWith(":s") || (choice.UUID || "").includes("_screen")) parts.push("screen");
-        if (choice.held) parts.push("held");
-        if (choice.handRaised) parts.push("hand");
-        option.textContent = parts.join(" - ");
+        option.textContent = streamLabel(choice);
         select.appendChild(option);
       });
-      if (current) {
-        if (!Array.from(select.options).some(option => option.value === current)) {
-          const saved = document.createElement("option");
-          saved.value = current;
-          saved.textContent = "Saved target - " + current + " (not detected)";
-          select.appendChild(saved);
-        }
+      if (current && !targetChoices.some(choice => choice.streamID === current)) {
+        const saved = document.createElement("option");
+        const match = targetChoices.find(choice => choice.UUID === current);
+        saved.value = current;
+        saved.textContent = match ? streamLabel(match) + " (UUID)" : "Saved target - " + current + " (not detected)";
+        select.appendChild(saved);
       }
       select.value = current;
+    }
+
+    function streamLabel(choice) {
+      const parts = [];
+      if (typeof choice.position === "number") parts.push("G" + choice.position);
+      parts.push(choice.label || choice.streamID || "Guest");
+      if (choice.director) parts.push("director");
+      if ((choice.streamID || "").endsWith(":s") || (choice.UUID || "").includes("_screen")) parts.push("screen");
+      if (choice.held) parts.push("held");
+      if (choice.handRaised) parts.push("hand");
+      return parts.join(" - ");
     }
 
     function renderSceneChoices() {
@@ -2233,7 +2273,7 @@
     function renderSelectedTargetText() {
       const input = byId("currentSelectedTarget");
       if (!input) return;
-      const choice = targetChoices.find(item => item.streamID === selectedStreamID);
+      const choice = targetChoices.find(item => item.streamID === selectedStreamID) || targetChoices.find(item => item.UUID === selectedStreamID);
       if (!selectedStreamID) {
         input.value = "None";
       } else if (!choice) {
@@ -2411,16 +2451,8 @@
         if (text.textContent !== message) text.textContent = message;
         byId("actionErrorBox").classList.toggle("hidden", !message);
       } else if (payload.type === "status" || payload.type === "connectionTestResult") {
-        if (/^https?:/i.test(byId("apiKey").value.trim())) return;
-        const state = payload.state || "";
-        const ok = payload.ok === true;
-        latestConnectionState = state;
-        latestCapabilities = payload.capabilities && typeof payload.capabilities === "object" ? payload.capabilities : null;
-        updateStatus(
-          ok ? "ok" : state === "no-page" || state === "timeout" || state === "connecting" || state === "missing-key" ? "warn" : "error",
-          (payload.message || statusMessage(state)) + transportStatusSuffix(payload.transport)
-        );
-        renderCapabilityHint();
+        latestStatus = payload;
+        renderConnectionStatus();
       } else if (payload.type === "openUrlResult") {
         updateCopyState(payload.message || (payload.ok ? "Opened URL." : "Could not open URL."));
       } else if (payload.type === "targetChoices") {
@@ -2461,7 +2493,9 @@
     }
 
     function capabilityHintText() {
-      if (!latestCapabilities || latestConnectionState !== "connected") return "";
+      if (!latestStatus || latestStatus.state !== "connected" || !latestStatus.capabilities) return "";
+      if (!globalSettings.apiKey || byId("apiKey").value.trim() !== globalSettings.apiKey.trim()) return "";
+      const latestCapabilities = latestStatus.capabilities;
 
       const actionNeedsDirector =
         actionUuid === "ninja.vdo.streamdeck.guest-command" ||

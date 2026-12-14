@@ -44,6 +44,28 @@ describe("guest targeting", () => {
 		expect(resolveGuestTargetValue({ targetMode: "streamId", target: "guestA" })).toBe("guestA");
 	});
 
+	it("reads a manual UUID's stream state without following the stream ID after a reconnect", () => {
+		const target = { targetMode: "streamId", target: "uuidA" } as const;
+		const guest = { streamID: "guestA", UUID: "uuidA", label: "First", scenes: { main: true } };
+		sessionStore.applyCallback({ action: "getDetails", result: { guestA: guest } });
+		expect(resolveGuestTargetChoice(target)).toMatchObject(guest);
+		expect(resolveGuestTargetValue(target)).toBe("uuidA");
+		selectedTargetStore.setSelectedStreamID("uuidA");
+		expect(resolveGuestTargetChoice({ targetMode: "selected" })).toMatchObject(guest);
+		sessionStore.applyCallback({ action: "getDetails", result: { guestA: { ...guest, UUID: "uuidB" } } });
+		expect(resolveGuestTargetChoice(target)?.label).toBe("Missing target");
+		expect(resolveGuestTargetValue({ targetMode: "selected" })).toBe("uuidA");
+		selectedTargetStore.clear();
+	});
+
+	it("prefers an exact stream ID over another guest's UUID", () => {
+		sessionStore.applyCallback({ action: "getDetails", result: {
+			first: { streamID: "first", UUID: "second", label: "A" },
+			second: { streamID: "second", UUID: "other", label: "B" }
+		} });
+		expect(resolveGuestTargetChoice({ targetMode: "streamId", target: "second" })?.label).toBe("B");
+	});
+
 	it("treats an empty slot on a director page as a missing target", () => {
 		sessionStore.applyCallback({
 			action: "getDetails",

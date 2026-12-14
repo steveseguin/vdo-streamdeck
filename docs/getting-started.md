@@ -149,7 +149,7 @@ Guest controls need a director or Mixer page. Choose how a button finds its gues
 | Guest source | Use it when… |
 | --- | --- |
 | **Guest position (G1, G2…)** | You want to follow a numbered position in the director. |
-| **Stream ID** | You want one specific stream. Pick it from the list, or use **Manual ID**. |
+| **Stream ID** | Pick a stream from the list or enter its ID with **Manual ID**. To target only the current connection, enter its UUID. |
 | **Selected guest** | You want several buttons to follow your **Select Guest** keys. Select a guest first. |
 | **First held guest** | You want the first guest waiting to be activated. **Activate Guest** needs VDO.Ninja v30.2+. |
 

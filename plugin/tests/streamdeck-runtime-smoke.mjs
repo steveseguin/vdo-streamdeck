@@ -520,13 +520,18 @@ try {
 } catch (error) {
 	throw new Error(`${error instanceof Error ? error.message : String(error)}\nstdout:\n${stdout}\nstderr:\n${stderr}`);
 } finally {
-	if (child.exitCode === null) child.kill();
+	// Windows keeps the temporary plugin directory in use until the child exits.
+	if (child.pid && child.exitCode === null && child.signalCode === null) {
+		const closed = new Promise(resolve => child.once("close", resolve));
+		child.kill();
+		await closed;
+	}
 	for (const client of streamDeckServer.clients) client.terminate();
 	for (const client of apiWebSockets.clients) client.terminate();
 	await closeWebSocketServer(streamDeckServer);
 	apiWebSockets.close();
 	await closeHttpServer(apiServer);
-	await rm(isolatedRoot, { recursive: true, force: true });
+	await rm(isolatedRoot, { recursive: true, force: true, maxRetries: 3 });
 }
 
 function sendToPlugin(message) {

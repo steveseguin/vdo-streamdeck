@@ -6,6 +6,7 @@ import { normalizeGuestCommandSettings } from "../api/settings.js";
 import type { GuestCommandSettings, StreamChoice, StreamState } from "../api/types.js";
 import { selectedTargetStore, sessionStore, vdoClient } from "../services.js";
 import { renderGuestTitle, resolveGuestTargetChoice, resolveGuestTargetValue } from "./guest-targeting.js";
+import { fitGuestLabel } from "./guest-label.js";
 
 @action({ UUID: "ninja.vdo.streamdeck.guest-command" })
 export class GuestCommandAction extends SingletonAction<GuestCommandSettings> {
@@ -131,17 +132,10 @@ export class GuestCommandAction extends SingletonAction<GuestCommandSettings> {
 }
 
 function guestConfirmationTitle(choice: StreamChoice | undefined): string | undefined {
-	if (!choice) return undefined;
-	// Manual targets can be UUIDs. Resolve the display name without changing the command target.
-	if (choice.label === "Missing target") {
-		const target = choice.streamID;
-		choice = sessionStore.getStreamChoices({ includeLocal: false }).find(item => item.UUID === target);
-	}
-	const name = choice?.label?.replace(/\s+/g, " ").trim();
+	if (!choice || choice.label === "Missing target") return undefined;
+	const name = choice.label.replace(/\s+/g, " ").trim();
 	if (!name) return undefined;
-	const chars = Array.from(name);
-	const label = chars.length > 10 ? chars.slice(0, 9).join("") + "…" : name;
-	return `${label}\nPress again`;
+	return `${fitGuestLabel(name, 5.7, 10)}\nPress again`;
 }
 
 function firstBoolean(...values: unknown[]): boolean | undefined {

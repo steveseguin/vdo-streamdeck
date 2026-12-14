@@ -3,7 +3,7 @@ import { action, type KeyAction, type KeyDownEvent, SingletonAction, type DidRec
 import { normalizeSelectGuestSettings } from "../api/settings.js";
 import type { SelectGuestSettings, StreamChoice } from "../api/types.js";
 import { selectedTargetStore, sessionStore } from "../services.js";
-import { resolveGuestTargetChoice } from "./guest-targeting.js";
+import { applyTemplateTokens, findChoiceOrFallback, resolveGuestTargetChoice } from "./guest-targeting.js";
 
 @action({ UUID: "ninja.vdo.streamdeck.select-guest" })
 export class SelectGuestAction extends SingletonAction<SelectGuestSettings> {
@@ -56,7 +56,7 @@ export class SelectGuestAction extends SingletonAction<SelectGuestSettings> {
 	private async render(actionContext: KeyAction<SelectGuestSettings>, rawSettings?: SelectGuestSettings): Promise<void> {
 		const settings = normalizeSelectGuestSettings(rawSettings || (await actionContext.getSettings<SelectGuestSettings>()));
 		const selectedID = selectedTargetStore.getSelectedStreamID();
-		const selected = selectedID ? choiceForStreamID(selectedID) : undefined;
+		const selected = selectedID ? resolveGuestTargetChoice({ targetMode: "selected" }) : undefined;
 		const fixed = settings.mode === "fixed" ? resolveGuestTargetChoice(settings) : undefined;
 		const titleChoice = settings.mode === "fixed" ? fixed : selected;
 		const active = resolveActive(settings, selectedID, fixed, selected);
@@ -78,6 +78,8 @@ function resolveNextSelection(settings: SelectGuestSettings): string | null | un
 	if (settings.mode === "next" || settings.mode === "previous") {
 		return cycleGuestSelection(choices, settings.mode, selectedTargetStore.getSelectedStreamID());
 	}
+	// A manually entered UUID must stay pinned to that connection on rejoin.
+	if (settings.targetMode === "streamId") return settings.target;
 
 	const choice = resolveGuestTargetChoice(settings);
 	return choice?.streamID;
@@ -94,7 +96,7 @@ export function cycleGuestSelection(
 	if (!choices.length) {
 		return undefined;
 	}
-	const currentIndex = selectedID ? choices.findIndex(choice => choice.streamID === selectedID) : -1;
+	const currentIndex = selectedID ? choices.indexOf(findChoiceOrFallback(choices, selectedID)) : -1;
 	if (direction === "previous") {
 		const previousIndex = currentIndex <= 0 ? choices.length - 1 : currentIndex - 1;
 		return choices[previousIndex]?.streamID;
@@ -113,16 +115,9 @@ function resolveActive(
 		return !selectedID;
 	}
 	if (settings.mode === "fixed") {
-		return !!selectedID && !!fixed && selectedID === fixed.streamID;
+		return !!selected && !!fixed && selected.streamID === fixed.streamID;
 	}
 	return !!selected && selected.label !== "Missing target";
-}
-
-function choiceForStreamID(streamID: string): StreamChoice {
-	return sessionStore.getStreamChoices({ includeLocal: false }).find(choice => choice.streamID === streamID) || {
-		streamID,
-		label: "Missing target"
-	};
 }
 
 export function renderSelectTitle(
@@ -144,7 +139,7 @@ export function renderSelectTitle(
 		state: active ? "Selected" : "Off"
 	};
 
-	return Object.entries(replacements).reduce((title, [key, value]) => title.replaceAll(`{${key}}`, value), settings.title || "");
+	return applyTemplateTokens(settings.title, replacements);
 }
 
 function defaultSelectTitle(settings: SelectGuestSettings, choice: StreamChoice | undefined, selectedID: string | null): string {

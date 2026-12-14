@@ -67,7 +67,7 @@ The manifest targets the Node 20 runtime bundled with Stream Deck 6.9+; newer lo
 
 Choose all guests (the default) or a scene ID/name. The list uses the existing API polling interval (5 seconds by default), plus live state updates. Directors, the local stream, and entries without a position in either `getDetails` or `getGuestList` are excluded.
 
-The row template defaults to `{slot} {label}` and also supports `{streamID}`. In scene mode, the header defaults to `Scene {scene}` and also supports `{count}`. Both templates accept multiple lines and preserve multiline spacing. The font shrinks from 24px to 9px based on the number of display lines; long individual lines are truncated. Lists that still exceed the key height rotate every 3 seconds. Rotation stops when the key disappears.
+The row template defaults to `{slot} {label}` and also supports `{streamID}`. In scene mode, the header defaults to `Scene {scene}` and also supports `{count}`. Both templates accept multiple lines and preserve multiline spacing. The key scales the text to fit and shortens long names with an ellipsis. Lists that exceed the key height rotate every 3 seconds. Rotation stops when the key disappears.
 
 ## No-hardware checks
 

@@ -34,13 +34,15 @@ describe("guest confirmation and selection", () => {
 		["forward", "streamId", "uuid-a", "Alice\nPress again"],
 		["hangup", "firstHeld", "", "Alice\nPress again"],
 		["hangup", "slot", "2", "Alex John…\nPress again"],
+		["hangup", "slot", "3", "🎧🎧🎧…\nPress again"],
 		["hangup", "streamId", "unknown", "Press\nagain"],
 		["recoverStream", "slot", "1", "Press\nagain"]
 	])("keeps the correct %s prompt for %s %s through polls", async (command, targetMode, target, title) => {
 		vi.useFakeTimers();
 		vi.spyOn(sessionStore, "getStreamChoices").mockReturnValue([
 			{ streamID: "guest-a", UUID: "uuid-a", label: "Alice", position: 1, held: true },
-			{ streamID: "guest-b", label: " Alex\nJohnson ", position: 2 }
+			{ streamID: "guest-b", label: " Alex\nJohnson ", position: 2 },
+			{ streamID: "guest-c", label: "🎧🎧🎧🎧🎧", position: 3 }
 		]);
 		const send = vi.spyOn(vdoClient, "sendCommand").mockResolvedValue({ result: true });
 		const handler = new GuestCommandAction();

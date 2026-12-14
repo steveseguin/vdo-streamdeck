@@ -13,6 +13,7 @@ import {
 	normalizeValueDialSettings
 } from "../src/api/settings.js";
 import { CustomCommandAction } from "../src/actions/custom-command.js";
+import { renderGuestTitle } from "../src/actions/guest-targeting.js";
 import { PtzDialAction } from "../src/actions/ptz-dial.js";
 import { SelectGuestAction, renderSelectTitle } from "../src/actions/select-guest.js";
 import { ValueDialAction } from "../src/actions/value-dial.js";
@@ -30,6 +31,14 @@ const normalizers = [
 ] as const;
 
 describe("title templates", () => {
+	it("inserts names literally, replaces repeated tokens and leaves unknown ones alone", () => {
+		const choice = { streamID: "guest", label: "Ca$$ie $& {state}" };
+		const title = "{label}\n{label} {state} {custom}";
+		const expected = choice.label + "\n" + choice.label + " Selected {custom}";
+		expect(renderGuestTitle(title, "Mic", choice, { state: "Selected" })).toBe(expected);
+		expect(renderSelectTitle({ title }, choice, choice.streamID, true)).toBe(expected);
+	});
+
 	it.each(normalizers)("preserves multiline formatting for %s", (_name, normalize) => {
 		for (const title of ["\n{slot}\n{label}\n", "\r\nFirst\r\nSecond\r\n", "  First\nSecond  "]) {
 			expect(normalize({ title }).title).toBe(title);

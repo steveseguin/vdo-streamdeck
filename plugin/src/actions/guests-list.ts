@@ -2,6 +2,8 @@ import streamDeck, { action, type KeyAction, SingletonAction, type DidReceiveSet
 import { normalizeGuestsListSettings } from "../api/settings.js";
 import type { GuestsListSettings, StreamChoice } from "../api/types.js";
 import { sessionStore } from "../services.js";
+import { applyTemplateTokens } from "./guest-targeting.js";
+import { fitGuestLabel, guestLabelWidth } from "./guest-label.js";
 
 const KEY_SIZE = 144;
 const VISIBLE_HEIGHT = 132;
@@ -124,13 +126,16 @@ export function renderGuestsListImage(lines: string[], fontPx: number): string {
 }
 
 export function renderGuestsListSvg(lines: string[], fontPx: number): string {
+	// Let short rosters use a slightly smaller font before cutting off names.
+	const width = KEY_SIZE - 12;
+	const longest = Math.max(1, ...lines.map(guestLabelWidth));
+	fontPx = Math.min(fontPx, Math.max(16, Math.floor(width / longest)));
 	const lineHeight = Math.round(fontPx * LINE_HEIGHT_FACTOR);
 	const startY = Math.round((KEY_SIZE - lineHeight * lines.length) / 2 + fontPx);
-	const maxChars = Math.max(4, Math.floor((KEY_SIZE - 8) / (fontPx * 0.6)));
 	const text = lines
 		.map(
 			(line, index) =>
-				`<text x="72" y="${startY + index * lineHeight}" font-family="sans-serif" font-size="${fontPx}" fill="#ffffff" text-anchor="middle">${escapeXml(truncateLine(line, maxChars))}</text>`
+				`<text x="72" y="${startY + index * lineHeight}" font-family="sans-serif" font-size="${fontPx}" fill="#ffffff" text-anchor="middle">${escapeXml(fitGuestLabel(line, width / fontPx))}</text>`
 		)
 		.join("");
 	return `<svg xmlns="http://www.w3.org/2000/svg" width="${KEY_SIZE}" height="${KEY_SIZE}" viewBox="0 0 ${KEY_SIZE} ${KEY_SIZE}"><rect width="${KEY_SIZE}" height="${KEY_SIZE}" fill="${KEY_BACKGROUND}"/>${text}</svg>`;
@@ -144,17 +149,9 @@ function applyGuestsListTemplate(template: string, choice: StreamChoice): string
 	});
 }
 
-function applyTemplateTokens(template: string, values: Record<string, string>): string {
-	return Object.entries(values).reduce((title, [key, value]) => title.replaceAll(`{${key}}`, value), template);
-}
-
 function isSceneMember(choice: StreamChoice, scene: string): boolean {
 	const value = choice.scenes?.[scene];
 	return value === true || value === "true" || value === 1 || value === "1";
-}
-
-function truncateLine(line: string, maxChars: number): string {
-	return line.length > maxChars ? `${line.slice(0, Math.max(1, maxChars - 1))}…` : line;
 }
 
 function escapeXml(value: string): string {

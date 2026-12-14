@@ -168,6 +168,21 @@ try {
 	await waitFor(async () => String(await others(byLabel.Alice, "volume")) === "80", "director volume slider at 80");
 	results.push("value dial sets guest volume (100 -> 80) on the director");
 
+	// A manually entered UUID must use the live volume, even if the saved dial value differs.
+	const uuid = (await guestAt(byLabel.Alice))?.UUID;
+	assert.ok(uuid, "the director reports Alice's UUID");
+	const manual = { ...volume, targetMode: "streamId", target: uuid, value: "20", title: "{label}" };
+	appear("manual-volume", "value-dial", manual, "Encoder");
+	await waitFor(() => {
+		const display = latest("manual-volume", "setFeedback");
+		return display?.title === "Alice" && display.value === "80";
+	}, "UUID dial shows Alice's live volume");
+	const bobVolume = await others(byLabel.Bob, "volume");
+	rotate("manual-volume", manual, -1);
+	await waitFor(async () => String(await others(byLabel.Alice, "volume")) === "75", "UUID dial adjusts live volume by one tick");
+	assert.equal(await others(byLabel.Bob, "volume"), bobVolume, "Bob's volume is unchanged");
+	results.push("manual UUID dial reads Alice's volume and adjusts 80 -> 75");
+
 	const chatText = "Stream Deck QA " + randomUUID().slice(0, 4);
 	const chat = { command: "sendDirectorChat", targetMode: "slot", target: String(byLabel.Alice), value: chatText };
 	appear("chat", "guest-command", chat);

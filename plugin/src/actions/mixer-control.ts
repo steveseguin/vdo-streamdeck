@@ -5,7 +5,7 @@ import { buildMixerControlPayloads } from "../api/command-registry.js";
 import { normalizeMixerControlSettings } from "../api/settings.js";
 import type { MixerControlSettings, StreamChoice, StreamState } from "../api/types.js";
 import { selectedTargetStore, sessionStore, vdoClient } from "../services.js";
-import { resolveGuestTargetChoice, resolveGuestTargetValue } from "./guest-targeting.js";
+import { applyTemplateTokens, resolveGuestTargetChoice, resolveGuestTargetValue } from "./guest-targeting.js";
 
 @action({ UUID: "ninja.vdo.streamdeck.mixer-control" })
 export class MixerControlAction extends SingletonAction<MixerControlSettings> {
@@ -140,7 +140,7 @@ function renderTargetTitle(template: string | undefined, choice: StreamChoice | 
 		slot: sourceSlot,
 		destinationSlot
 	};
-	return Object.entries(replacements).reduce((title, [key, value]) => title.replaceAll(`{${key}}`, value), template);
+	return applyTemplateTokens(template, replacements);
 }
 
 function isSlotActive(choice: StreamChoice | undefined, slot: string | undefined): boolean {

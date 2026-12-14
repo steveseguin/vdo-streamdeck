@@ -62,11 +62,18 @@ export function renderGuestTitle(
 		...Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value || ""]))
 	};
 
-	return Object.entries(replacements).reduce((title, [key, value]) => title.replaceAll(`{${key}}`, value), template);
+	return applyTemplateTokens(template, replacements);
 }
 
-function findChoiceOrFallback(choices: StreamChoice[], streamID: string): StreamChoice {
-	return choices.find(choice => choice.streamID === streamID) || {
+export function applyTemplateTokens(template: string, values: Record<string, string>): string {
+	// Substitute once so dollar signs and braces in guest names stay literal.
+	return template.replace(/\{(\w+)\}/g, (token, key) => Object.hasOwn(values, key) ? values[key] : token);
+}
+
+export function findChoiceOrFallback(choices: StreamChoice[], streamID: string): StreamChoice {
+	// Manual targets accept both identifiers. Prefer an exact stream ID and
+	// use the matching stream's state even when the command uses its UUID.
+	return choices.find(choice => choice.streamID === streamID) || choices.find(choice => choice.UUID === streamID) || {
 		streamID,
 		label: "Missing target"
 	};

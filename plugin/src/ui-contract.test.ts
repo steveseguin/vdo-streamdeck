@@ -193,6 +193,46 @@ describe("property inspector contract", () => {
 		expect(harness.elements.get("generatedUrl")!.type).toBe("password");
 	});
 
+	it("enables a typed key immediately without saving partial input", () => {
+		const harness = createInspectorHarness();
+		harness.connect();
+		harness.socket.onopen();
+		const field = (id: string) => harness.elements.get(id)!;
+		field("roomName").value = "test-room";
+		field("apiKey").value = "test-key";
+		field("apiKey").oninput?.();
+		expect(field("testConnection").disabled).toBe(false);
+		expect(field("openUrl").disabled).toBe(false);
+		expect(harness.socket.sent.some(message => message.includes('"setGlobalSettings"'))).toBe(false);
+		field("apiKey").value = "";
+		field("apiKey").oninput?.();
+		expect(field("testConnection").disabled).toBe(true);
+		expect(field("generatedUrl").value).toBe("");
+	});
+
+	it("keeps early status replies and restores them only for the same connection", () => {
+		const harness = createInspectorHarness({ action: "guest-command" });
+		harness.connect();
+		harness.socket.onopen();
+		const field = (id: string) => harness.elements.get(id)!;
+		harness.socket.onmessage({ data: JSON.stringify({ event: "sendToPropertyInspector",
+			payload: { type: "status", ok: true, state: "connected", capabilities: { director: false } }
+		}) });
+		harness.socket.onmessage({ data: JSON.stringify({ event: "didReceiveGlobalSettings", payload: { settings: { apiKey: "test-key" } } }) });
+		expect(field("statusText").textContent).toContain("page answered");
+		expect(field("capabilityHint").textContent).toContain("director");
+		field("apiKey").value = "https://vdo.ninja/";
+		field("apiKey").onchange?.();
+		expect(field("statusText").textContent).toContain("Link not imported");
+		field("apiKey").value = "test-key";
+		field("apiKey").onchange?.();
+		expect(field("statusText").textContent).toContain("page answered");
+		field("apiKey").value = "another-key";
+		field("apiKey").onchange?.();
+		expect(field("statusText").textContent).not.toContain("page answered");
+		expect(field("capabilityHint").textContent).toBe("");
+	});
+
 	it("imports a pasted connection link while preserving its page options", () => {
 		const harness = createInspectorHarness();
 		harness.connect();
@@ -297,7 +337,7 @@ describe("property inspector contract", () => {
 		harness.socket.onopen();
 		const refresh = () => harness.socket.onmessage({ data: JSON.stringify({
 			event: "sendToPropertyInspector",
-			payload: { type: "targetChoices", streams: [{ streamID: "amy" }, { streamID: "ben" }] }
+			payload: { type: "targetChoices", streams: [{ streamID: "amy" }, { streamID: "ben", UUID: "uuid-b", label: "Ben", position: 2 }] }
 		}) });
 		const mode = harness.elements.get(prefix + "TargetMode")!;
 		const select = harness.elements.get(prefix + "StreamId")!;
@@ -315,12 +355,13 @@ describe("property inspector contract", () => {
 		select.value = "amy";
 		select.onchange?.();
 		check("amy");
-		for (const id of ["ben", "offline", "", "2"]) {
+		for (const id of ["ben", "uuid-b", "offline", "", "2"]) {
 			manual.value = id;
 			manual.oninput?.();
 			check(id);
 			refresh();
 			check(id);
+			if (id === "uuid-b") expect(select.options.find(option => option.value === id)?.textContent).toBe("G2 - Ben (UUID)");
 		}
 		select.value = "ben";
 		select.onchange?.();
