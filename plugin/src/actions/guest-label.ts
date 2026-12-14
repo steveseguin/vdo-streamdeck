@@ -18,6 +18,11 @@ export function guestLabelWidth(text: string): number {
 	return width;
 }
 
+// The default 9 pt key title has about 68 usable pixels at 12 px per em.
+export function fitKeyLabel(text: string, maxChars = Infinity): string {
+	return fitGuestLabel(text.replace(/\s+/g, " ").trim(), 5.7, maxChars);
+}
+
 export function fitGuestLabel(text: string, maxWidth: number, maxChars = Infinity): string {
 	let width = 0;
 	let count = 0;

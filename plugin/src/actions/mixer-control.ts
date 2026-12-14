@@ -1,11 +1,12 @@
 import { clearActionError, KeyConfirmations, showActionAlert } from "./action-feedback.js";
+import { fitKeyLabel } from "./guest-label.js";
 import { setCommandIcon, MIXER_ICONS } from "./command-icon.js";
 import { action, type KeyAction, type KeyDownEvent, SingletonAction, type DidReceiveSettingsEvent, type WillAppearEvent, type WillDisappearEvent } from "@elgato/streamdeck";
 import { buildMixerControlPayloads } from "../api/command-registry.js";
 import { normalizeMixerControlSettings } from "../api/settings.js";
 import type { MixerControlSettings, StreamChoice, StreamState } from "../api/types.js";
 import { selectedTargetStore, sessionStore, vdoClient } from "../services.js";
-import { applyTemplateTokens, resolveGuestTargetChoice, resolveGuestTargetValue } from "./guest-targeting.js";
+import { applyTemplateTokens, defaultGuestLabel, resolveGuestTargetChoice, resolveGuestTargetValue } from "./guest-targeting.js";
 
 @action({ UUID: "ninja.vdo.streamdeck.mixer-control" })
 export class MixerControlAction extends SingletonAction<MixerControlSettings> {
@@ -120,7 +121,7 @@ function defaultTitle(settings: MixerControlSettings): string {
 		return "Mute All\nGuests";
 	}
 	if (settings.command === "transferAllGuests") {
-		return settings.transferRoom ? `Transfer\n${shortLabel(settings.transferRoom)}` : "Transfer\nAll";
+		return settings.transferRoom ? `Transfer\n${fitKeyLabel(settings.transferRoom)}` : "Transfer\nAll";
 	}
 	const layout = settings.layout || "0";
 	return layout === "0" ? "Layout\nAuto" : `Layout\n${layout}`;
@@ -132,7 +133,7 @@ function renderTargetTitle(template: string | undefined, choice: StreamChoice | 
 	const destinationSlot = slot || "1";
 	const destinationLabel = destinationSlot === "0" ? "Unslot" : `Slot ${destinationSlot}`;
 	if (!template) {
-		return sourceSlot ? `G${sourceSlot}\n${destinationLabel}` : `${shortLabel(label)}\n${destinationLabel}`;
+		return sourceSlot ? `G${sourceSlot}\n${destinationLabel}` : `${fitKeyLabel(defaultGuestLabel(label))}\n${destinationLabel}`;
 	}
 	const replacements: Record<string, string> = {
 		label,
@@ -196,10 +197,6 @@ function isDirectorMuted(stream: StreamState | undefined): boolean {
 	}
 	const value = stream.others?.["mute-guest"];
 	return value === true || value === "true" || value === 1 || value === "1";
-}
-
-function shortLabel(value: string): string {
-	return value.length > 12 ? `${value.slice(0, 11)}...` : value;
 }
 
 function delay(ms: number): Promise<void> {

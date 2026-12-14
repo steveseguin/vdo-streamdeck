@@ -278,6 +278,10 @@
       padding: 4px 6px;
     }
 
+    #copyKey, #copyUrl {
+      min-width: 64px;
+    }
+
     #setupDetails input, #setupDetails select, #setupDetails button, #setupDetails summary {
       scroll-margin-top: 56px;
     }
@@ -655,7 +659,7 @@
     <textarea id="localTitle" rows="4" spellcheck="false" placeholder="Optional"></textarea>
     <label id="localDangerGroup" class="inline" for="dangerousConfirm">
       <input id="dangerousConfirm" type="checkbox" checked>
-      Double-press dangerous actions
+      Confirm with a second press
     </label>
   </section>
 
@@ -730,7 +734,7 @@
 
     <label id="guestDangerGroup" class="inline" for="guestDangerousConfirm">
       <input id="guestDangerousConfirm" type="checkbox" checked>
-      Double-press dangerous actions
+      Confirm with a second press
     </label>
   </section>
 
@@ -814,7 +818,7 @@
       <option value="on">Force On</option>
       <option value="off">Force Off</option>
     </select>
-    <div class="hint">Named scenes need live scene feedback for Force On and Force Off. Use Toggle if your page does not report scene membership.</div>
+    <div id="sceneModeHint" class="hint hidden">For named scenes, use Toggle if the page does not report scene membership.</div>
 
     <label for="sceneTitle">Title template</label>
     <textarea id="sceneTitle" rows="4" spellcheck="false" placeholder="{slot} {label} Scene {scene} {state}"></textarea>
@@ -904,7 +908,7 @@
       <input id="mixerTransferRoom" type="text" placeholder="target-room">
       <label class="inline" for="mixerDangerousConfirm">
         <input id="mixerDangerousConfirm" type="checkbox" checked>
-        Require a second press to confirm
+        Confirm with a second press
       </label>
     </div>
 
@@ -1216,6 +1220,8 @@
     let qrVisible = false;
     let keyVisible = false;
     let latestStatus = null;
+    let copyTimer = null;
+    let copyButton = null;
     let globalSettingsLoaded = false;
     let setupOpenInitialized = false;
     let lastConnectionKey = null;
@@ -1261,6 +1267,12 @@
     function render() {
       renderGlobal();
       renderAction();
+      // Ask once when opening a guest panel. The plugin sends roster changes
+      // while it stays open, including when a selected guest leaves.
+      const action = actionUuid.split(".").pop();
+      if (["select-guest", "guest-command", "guest-scene", "guests-list", "mixer-control", "ptz-key", "ptz-dial", "value-dial"].includes(action)) {
+        sendToPlugin({ type: "requestTargets" });
+      }
     }
 
     function renderGlobal() {
@@ -1350,7 +1362,6 @@
           byId("selectSlot").value = actionSettings.target || "1";
         }
         renderSelectGuestSettings();
-        sendToPlugin({ type: "requestTargets" });
       } else if (actionUuid === "ninja.vdo.streamdeck.guest-command") {
         byId("guestCommand").value = actionSettings.command || "mic";
         byId("guestTargetMode").value = actionSettings.targetMode || "slot";
@@ -1365,7 +1376,6 @@
           byId("guestSlot").value = actionSettings.target || "1";
         }
         renderGuestSettings();
-        sendToPlugin({ type: "requestTargets" });
       } else if (actionUuid === "ninja.vdo.streamdeck.guest-scene") {
         byId("sceneTargetMode").value = actionSettings.targetMode || "slot";
         byId("sceneName").value = actionSettings.scene || "1";
@@ -1378,14 +1388,12 @@
           byId("sceneSlot").value = actionSettings.target || "1";
         }
         renderGuestSceneSettings();
-        sendToPlugin({ type: "requestTargets" });
       } else if (actionUuid === "ninja.vdo.streamdeck.guests-list") {
         byId("guestsListScope").value = actionSettings.scope || "all";
         byId("guestsListScene").value = actionSettings.scene || "1";
         byId("guestsListHeader").value = actionSettings.headerTitle || "";
         byId("guestsListRow").value = actionSettings.rowTitle || "";
         renderGuestsListSettings();
-        sendToPlugin({ type: "requestTargets" });
       } else if (actionUuid === "ninja.vdo.streamdeck.mixer-control") {
         byId("mixerCommand").value = actionSettings.command || "layout";
         byId("mixerLayout").value = actionSettings.layout || "0";
@@ -1402,7 +1410,6 @@
           byId("mixerGuestSlot").value = actionSettings.target || "1";
         }
         renderMixerSettings();
-        sendToPlugin({ type: "requestTargets" });
       } else if (actionUuid === "ninja.vdo.streamdeck.ptz-key") {
         byId("ptzScope").value = actionSettings.scope || "local";
         byId("ptzTargetMode").value = actionSettings.targetMode || "slot";
@@ -1419,7 +1426,6 @@
           byId("ptzSlot").value = actionSettings.target || "1";
         }
         renderPtzKeySettings();
-        sendToPlugin({ type: "requestTargets" });
       } else if (actionUuid === "ninja.vdo.streamdeck.ptz-dial") {
         byId("ptzDialScope").value = actionSettings.scope || "local";
         byId("ptzDialTargetMode").value = actionSettings.targetMode || "slot";
@@ -1438,7 +1444,6 @@
           byId("ptzDialSlot").value = actionSettings.target || "1";
         }
         renderPtzDialSettings();
-        sendToPlugin({ type: "requestTargets" });
       } else if (actionUuid === "ninja.vdo.streamdeck.value-dial") {
         const control = actionSettings.control || "volume";
         const defaults = valueDialDefaults(control, actionSettings.scope === "guest" ? "guest" : "local");
@@ -1463,7 +1468,6 @@
           byId("valueDialSlot").value = actionSettings.target || "1";
         }
         renderValueDialSettings();
-        sendToPlugin({ type: "requestTargets" });
       } else if (actionUuid === "ninja.vdo.streamdeck.custom-command") {
         byId("customAction").value = actionSettings.action || "getDetails";
         byId("customTarget").value = actionSettings.target || "";
@@ -1484,6 +1488,7 @@
       });
       // Make the buttons usable immediately, but save only the finished key.
       byId("apiKey").oninput = function() {
+        updateCopyState("");
         renderLinkBuilder();
         renderConnectionStatus();
       };
@@ -1630,10 +1635,10 @@
         updateCopyState("Generated a private API key.");
       };
       byId("copyKey").onclick = function() {
-        copyText(byId("apiKey").value, "API key copied.");
+        copyText(byId("apiKey").value, "API key copied.", this);
       };
       byId("copyUrl").onclick = function() {
-        copyText(byId("generatedUrl").value, "Generated URL copied.");
+        copyText(byId("generatedUrl").value, "Generated URL copied.", this);
       };
       byId("openUrl").onclick = function() {
         const url = byId("generatedUrl").value;
@@ -1990,7 +1995,9 @@
 
       const url = buildGeneratedUrl();
       const ready = isGeneratedLinkReady();
-      byId("generatedUrl").value = ready ? url : "";
+      const link = ready ? url : "";
+      if (byId("generatedUrl").value !== link && copyButton === byId("copyUrl")) updateCopyState("");
+      byId("generatedUrl").value = link;
       const key = (byId("apiKey").value || "").trim();
       const hasKey = !!key && !/^https?:/i.test(key);
       byId("copyKey").disabled = !hasKey;
@@ -2107,6 +2114,7 @@
       const mode = byId("sceneTargetMode").value || "slot";
       byId("sceneSlotGroup").classList.toggle("hidden", mode !== "slot");
       byId("sceneStreamGroup").classList.toggle("hidden", mode !== "streamId");
+      byId("sceneModeHint").classList.toggle("hidden", byId("sceneMode").value === "toggle" || /^[1-8]$/.test(byId("sceneName").value.trim()));
       renderSceneChoices();
     }
 
@@ -2523,7 +2531,7 @@
           return "Local camera PTZ needs the controlled camera page loaded with &ptz and browser PTZ permission granted.";
         }
         if (scope === "guest") {
-          return "Guest PTZ needs the guest publisher loaded with &ptz and the browser PTZ prompt approved. Director and mixer pages can send guest ptzZoom, ptzPan, and ptzTilt commands once the guest is connected.";
+          return "Ask the guest to open their camera link with &ptz and allow camera control.";
         }
       }
 
@@ -2546,7 +2554,7 @@
       byId("hideKey").setAttribute("aria-pressed", String(keyVisible));
     }
 
-    async function copyText(value, message) {
+    async function copyText(value, message, button) {
       if (!value) return;
       try {
         await navigator.clipboard.writeText(value);
@@ -2563,25 +2571,23 @@
             throw new Error("Copy failed");
           }
         } catch (copyError) {
-          updateCopyState("Could not copy. Use Show key, then select and copy the text manually.");
+          updateCopyState("Could not copy. Use Show key, then select and copy the text manually.", button, "Failed");
           return;
         } finally {
           helper.remove();
           if (previousFocus) previousFocus.focus();
         }
       }
-      updateCopyState(message);
+      updateCopyState(message, button, "Copied");
     }
 
-    function updateCopyState(message) {
+    function updateCopyState(message, button, result) {
+      clearTimeout(copyTimer);
+      if (copyButton) copyButton.textContent = copyButton.id === "copyKey" ? "Copy key" : "Copy link";
+      copyButton = button;
+      if (button) button.textContent = result;
       byId("copyState").textContent = message || "";
-      if (message) {
-        setTimeout(function() {
-          if (byId("copyState").textContent === message) {
-            byId("copyState").textContent = "";
-          }
-        }, 3500);
-      }
+      if (message) copyTimer = setTimeout(function() { updateCopyState(""); }, 3500);
     }
 
     function sendToPlugin(payload) {

@@ -293,6 +293,7 @@ describe("property inspector contract", () => {
 		harness.elements.get("copyKey")!.onclick?.();
 		await Promise.resolve();
 		expect(harness.elements.get("copyState")!.textContent).toContain("Could not copy");
+		expect(harness.elements.get("copyKey")!.textContent).toBe("Failed");
 	});
 
 	it("copies through the fallback when clipboard access is unavailable", async () => {
@@ -303,6 +304,22 @@ describe("property inspector contract", () => {
 		harness.elements.get("copyKey")!.onclick?.();
 		await Promise.resolve();
 		expect(harness.elements.get("copyState")!.textContent).toBe("API key copied.");
+		expect(harness.elements.get("copyKey")!.textContent).toBe("Copied");
+		harness.elements.get("apiKey")!.oninput?.();
+		expect(harness.elements.get("copyKey")!.textContent).toBe("Copy key");
+	});
+
+	it("only shows scene feedback guidance when force mode needs it", () => {
+		const harness = createInspectorHarness({ action: "guest-scene" });
+		harness.connect();
+		harness.socket.onopen();
+		const field = (id: string) => harness.elements.get(id)!;
+		for (const [mode, scene, hidden] of [["on", "1", true], ["on", "Backstage", false], ["toggle", "Backstage", true], ["off", "9", false]] as const) {
+			field("sceneName").value = scene;
+			field("sceneMode").value = mode;
+			field("sceneMode").onchange?.();
+			expect(field("sceneModeHint").classList.contains("hidden")).toBe(hidden);
+		}
 	});
 
 	it("shows only this action's last error and hides it after success", () => {
@@ -366,6 +383,11 @@ describe("property inspector contract", () => {
 		select.value = "ben";
 		select.onchange?.();
 		check("ben");
+		const requests = () => harness.socket.sent.filter(message => message.includes('"requestTargets"')).length;
+		harness.socket.onmessage({ data: JSON.stringify({ event: "didReceiveSettings", payload: { settings: { targetMode: "streamId", target: "ben" } } }) });
+		expect(requests()).toBe(1);
+		harness.elements.get("refresh" + (prefix === "guest" ? "" : name) + "Targets")!.onclick?.();
+		expect(requests()).toBe(2);
 	});
 
 	it("names the selected guest and updates the hint when its target mode changes", () => {
@@ -378,6 +400,10 @@ describe("property inspector contract", () => {
 			type: "targetChoices", selectedStreamID: "test-guest", streams: [{ streamID: "test-guest", position: 2, label: "Guest Two" }]
 		} }) });
 		expect(hint.textContent).toBe("Selected guest: G2 - Guest Two");
+		harness.socket.onmessage({ data: JSON.stringify({ event: "sendToPropertyInspector", payload: {
+			type: "targetChoices", selectedStreamID: "test-guest", streams: []
+		} }) });
+		expect(hint.textContent).toBe("Selected guest: test-guest (not currently detected)");
 		const mode = harness.elements.get("guestTargetMode")!;
 		mode.value = "slot";
 		mode.onchange?.();

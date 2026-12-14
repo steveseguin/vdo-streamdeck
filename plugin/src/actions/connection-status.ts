@@ -1,4 +1,5 @@
 import { clearActionError, showActionAlert } from "./action-feedback.js";
+import { fitKeyLabel } from "./guest-label.js";
 import { action, type KeyAction, type KeyDownEvent, SingletonAction, type WillAppearEvent } from "@elgato/streamdeck";
 import type { ConnectionStatusSettings } from "../api/types.js";
 import { sessionStore, vdoClient } from "../services.js";
@@ -74,9 +75,5 @@ function pageIdentity(): string {
 	// explicit push stream ID are the best identity the wire format offers.
 	const label = typeof local.label === "string" ? local.label.trim() : "";
 	const identity = label || (local.director === true ? "Director" : local.streamID || "");
-	return identity ? shortLabel(identity) : "";
-}
-
-function shortLabel(value: string): string {
-	return value.length > 12 ? `${value.slice(0, 11)}...` : value;
+	return fitKeyLabel(identity);
 }

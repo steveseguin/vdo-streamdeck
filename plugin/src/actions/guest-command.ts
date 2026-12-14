@@ -6,7 +6,7 @@ import { normalizeGuestCommandSettings } from "../api/settings.js";
 import type { GuestCommandSettings, StreamChoice, StreamState } from "../api/types.js";
 import { selectedTargetStore, sessionStore, vdoClient } from "../services.js";
 import { renderGuestTitle, resolveGuestTargetChoice, resolveGuestTargetValue } from "./guest-targeting.js";
-import { fitGuestLabel } from "./guest-label.js";
+import { fitKeyLabel } from "./guest-label.js";
 
 @action({ UUID: "ninja.vdo.streamdeck.guest-command" })
 export class GuestCommandAction extends SingletonAction<GuestCommandSettings> {
@@ -133,9 +133,9 @@ export class GuestCommandAction extends SingletonAction<GuestCommandSettings> {
 
 function guestConfirmationTitle(choice: StreamChoice | undefined): string | undefined {
 	if (!choice || choice.label === "Missing target") return undefined;
-	const name = choice.label.replace(/\s+/g, " ").trim();
+	const name = fitKeyLabel(choice.label, 10);
 	if (!name) return undefined;
-	return `${fitGuestLabel(name, 5.7, 10)}\nPress again`;
+	return `${name}\nPress again`;
 }
 
 function firstBoolean(...values: unknown[]): boolean | undefined {

@@ -1,4 +1,5 @@
 import { clearActionError, showActionAlert } from "./action-feedback.js";
+import { fitKeyLabel } from "./guest-label.js";
 import { action, type KeyDownEvent, SingletonAction, type DidReceiveSettingsEvent, type WillAppearEvent } from "@elgato/streamdeck";
 import type { JsonValue } from "@elgato/utils";
 import { normalizeCustomCommandSettings } from "../api/settings.js";
@@ -9,12 +10,12 @@ import { vdoClient } from "../services.js";
 export class CustomCommandAction extends SingletonAction<CustomCommandSettings> {
 	override async onWillAppear(ev: WillAppearEvent<CustomCommandSettings>): Promise<void> {
 		const settings = normalizeCustomCommandSettings(ev.payload.settings);
-		await ev.action.setTitle(settings.title || `VDO\n${settings.action || "Command"}`);
+		await ev.action.setTitle(settings.title || `VDO\n${fitKeyLabel(settings.action || "Command")}`);
 	}
 
 	override async onDidReceiveSettings(ev: DidReceiveSettingsEvent<CustomCommandSettings>): Promise<void> {
 		const settings = normalizeCustomCommandSettings(ev.payload.settings);
-		await ev.action.setTitle(settings.title || `VDO\n${settings.action || "Command"}`);
+		await ev.action.setTitle(settings.title || `VDO\n${fitKeyLabel(settings.action || "Command")}`);
 	}
 
 	override async onKeyDown(ev: KeyDownEvent<CustomCommandSettings>): Promise<void> {

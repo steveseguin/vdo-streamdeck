@@ -13,6 +13,9 @@ import {
 	normalizeValueDialSettings
 } from "../src/api/settings.js";
 import { CustomCommandAction } from "../src/actions/custom-command.js";
+import { GuestSceneAction } from "../src/actions/guest-scene.js";
+import { MixerControlAction } from "../src/actions/mixer-control.js";
+import { sessionStore } from "../src/services.js";
 import { renderGuestTitle } from "../src/actions/guest-targeting.js";
 import { PtzDialAction } from "../src/actions/ptz-dial.js";
 import { SelectGuestAction, renderSelectTitle } from "../src/actions/select-guest.js";
@@ -31,6 +34,29 @@ const normalizers = [
 ] as const;
 
 describe("title templates", () => {
+	it("fits long names on the default key and preserves the full scene in templates", async () => {
+		sessionStore.applyCallback({ action: "getDetails", result: { guest: { streamID: "guest", position: 1, label: "Sam" } } });
+		const action = { isKey: () => true, setState: vi.fn(), setTitle: vi.fn() };
+		const handler = new GuestSceneAction();
+		for (const [scene, title, expected] of [
+			["1", "", "G1\nScene 1"],
+			["Backstage", "", "G1 Scene\nBackstage"],
+			["Backstage Studio", "{scene}\n{label}", "Backstage Studio\nSam"]
+		]) {
+			await handler.onWillAppear({ action, payload: { settings: { scene, title, target: "1" } } } as never);
+			expect(action.setTitle).toHaveBeenLastCalledWith(expected);
+		}
+	});
+
+	it("shortens only the default transfer title and keeps missing guests readable", async () => {
+		const action = { isKey: () => true, setImage: vi.fn(), setState: vi.fn(), setTitle: vi.fn() };
+		const handler = new MixerControlAction();
+		const settings = { command: "transferAllGuests", transferRoom: "BackstageStudio" };
+		await handler.onWillAppear({ action, payload: { settings } } as never);
+		expect(action.setTitle).toHaveBeenLastCalledWith("Transfer\nBackstag…");
+		expect(renderGuestTitle("", "Mic", { label: "Missing target", streamID: "gone" })).toBe("Missing\nMic");
+	});
+
 	it("inserts names literally, replaces repeated tokens and leaves unknown ones alone", () => {
 		const choice = { streamID: "guest", label: "Ca$$ie $& {state}" };
 		const title = "{label}\n{label} {state} {custom}";

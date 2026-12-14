@@ -299,6 +299,20 @@ try {
 	assert.ok(hasEvent("select", "showOk"), "Select Guest should acknowledge a valid fixed target");
 	await waitFor(() => hasOutput("guest-mic", "sendToPropertyInspector", payload => payload.type === "targetChoices" && payload.selectedStreamID === "guest"), "selected guest updates the open inspector");
 
+	// A guest can join, change names or leave while the same inspector stays open.
+	const targets = () => streamDeckMessages.filter(message => message.context === "guest-mic" && message.event === "sendToPropertyInspector" && message.payload.type === "targetChoices");
+	const currentGuests = () => targets().at(-1).payload.streams;
+	sendToPlugin({ event: "sendToPlugin", action: "ninja.vdo.streamdeck.guest-command", context: "guest-mic", payload: { type: "requestTargets" } });
+	await waitFor(() => targets().length >= 2, "explicit guest refresh");
+	listGuests.extra = { streamID: "extra", label: "Taylor", position: 3 };
+	await waitFor(() => currentGuests().some(guest => guest.label === "Taylor"), "open inspector reports a new guest");
+	listGuests.extra.label = "Taylor 2";
+	await waitFor(() => currentGuests().some(guest => guest.label === "Taylor 2"), "open inspector reports a rename");
+	delete listGuests.extra;
+	await waitFor(() => currentGuests().length === 1, "open inspector drops departed guests");
+	assert.equal(targets().at(-1).payload.selectedStreamID, "guest");
+	const afterDeparture = targets().length;
+
 	const initialDetailsRequests = apiRequests.filter(request => request.action === "getDetails").length;
 	keyDown("ninja.vdo.streamdeck.connection", "connection", {}, 0);
 	await waitFor(
@@ -306,6 +320,7 @@ try {
 		"connection status refresh"
 	);
 	await waitFor(() => hasEvent("connection", "showOk"), "connection status success feedback");
+	assert.equal(targets().length, afterDeparture, "unchanged details leave the open dropdown alone");
 
 	keyDown("ninja.vdo.streamdeck.guest-command", "guest-mic", guestMicSettings, 1);
 	await waitFor(

@@ -19,6 +19,8 @@ let pendingGuestListRefresh = false;
 let pollTimer: NodeJS.Timeout | null = null;
 let pollInFlight = false;
 let lastInspectorStatus = "";
+let targetInspectorId = "";
+let lastInspectorTargets = "";
 let obsConnectionSettings: Pick<GlobalSettings, "obsPort" | "obsPassword"> = {};
 
 export function getObsConnectionSettings(): Pick<GlobalSettings, "obsPort" | "obsPassword"> {
@@ -36,7 +38,10 @@ export async function initializeServices(): Promise<void> {
 	// A guest list can confirm the connection before the page details arrive.
 	// Refresh the open panel when either the state or its setup hints change.
 	sessionStore.subscribe(() => {
-		if (streamDeck.ui.action) void sendInspectorStatus("refresh").catch(() => undefined);
+		const inspector = streamDeck.ui.action;
+		if (!inspector) return;
+		void sendInspectorStatus("refresh").catch(() => undefined);
+		if (inspector.id === targetInspectorId) void sendInspectorTargets(true).catch(() => undefined);
 	});
 	vdoClient.onState(state => sessionStore.setConnectionState(state));
 	vdoClient.onCallback(callback => sessionStore.applyCallback(callback));
@@ -71,8 +76,9 @@ function registerPropertyInspectorMessages(): void {
 			await sendInspectorStatus("status");
 			await sendInspectorTargets();
 		} else if (type === "requestTargets") {
+			targetInspectorId = ev.action.id;
 			await refreshState(true);
-			await sendInspectorTargets();
+			if (streamDeck.ui.action === ev.action) await sendInspectorTargets();
 		} else if (type === "testConnection") {
 			await testConnectionFromInspector();
 		} else if (type === "testObs") {
@@ -202,12 +208,17 @@ async function sendInspectorStatus(type: "status" | "refresh" | "connectionTestR
 	});
 }
 
-async function sendInspectorTargets(): Promise<void> {
-	await sendInspectorResponse({
+async function sendInspectorTargets(onlyChanges = false): Promise<void> {
+	const payload = {
 		type: "targetChoices",
 		streams: sessionStore.getStreamChoices({ includeLocal: false }),
 		selectedStreamID: selectedTargetStore.getSelectedStreamID()
-	});
+	};
+	// Rebuilding an open dropdown on every poll interrupts keyboard selection.
+	const targets = JSON.stringify(payload);
+	if (onlyChanges && targets === lastInspectorTargets) return;
+	lastInspectorTargets = targets;
+	await sendInspectorResponse(payload);
 }
 
 async function sendInspectorResponse(payload: JsonObject): Promise<void> {

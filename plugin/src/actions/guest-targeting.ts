@@ -51,9 +51,9 @@ export function renderGuestTitle(
 ): string {
 	const label = choice?.label || "Guest";
 	const slot = typeof choice?.position === "number" ? String(choice.position) : "";
-	const fallback = slot ? `G${slot}\n${defaultLabel}` : `${label}\n${defaultLabel}`;
 	if (!template) {
-		return fallback;
+		const target = slot ? `G${slot}` : defaultGuestLabel(label);
+		return `${target}\n${defaultLabel}`;
 	}
 	const replacements: Record<string, string> = {
 		label,
@@ -63,6 +63,10 @@ export function renderGuestTitle(
 	};
 
 	return applyTemplateTokens(template, replacements);
+}
+
+export function defaultGuestLabel(label: string): string {
+	return label === "Missing target" ? "Missing" : label;
 }
 
 export function applyTemplateTokens(template: string, values: Record<string, string>): string {

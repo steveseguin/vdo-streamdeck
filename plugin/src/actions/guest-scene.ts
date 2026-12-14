@@ -1,4 +1,5 @@
 import { clearActionError, showActionAlert } from "./action-feedback.js";
+import { fitKeyLabel } from "./guest-label.js";
 import { action, type KeyAction, type KeyDownEvent, SingletonAction, type DidReceiveSettingsEvent, type WillAppearEvent } from "@elgato/streamdeck";
 import { buildGuestScenePayload } from "../api/command-registry.js";
 import { normalizeGuestSceneSettings } from "../api/settings.js";
@@ -68,10 +69,15 @@ export class GuestSceneAction extends SingletonAction<GuestSceneSettings> {
 		const choice = resolveGuestTargetChoice(settings);
 		const scene = settings.scene || "1";
 		const active = choice ? getSceneState(choice.streamID, scene) : undefined;
-		const title = renderGuestTitle(settings.title, `Scene ${scene}`, choice, {
+		const label = `Scene ${scene}`;
+		const sceneLabel = fitKeyLabel(label);
+		let title = renderGuestTitle(settings.title, sceneLabel, choice, {
 			scene,
 			state: active === true ? "On" : active === false ? "Off" : ""
 		});
+		if (!settings.title && choice?.position && sceneLabel !== label) {
+			title = `G${choice.position} Scene\n${fitKeyLabel(scene)}`;
+		}
 
 		await actionContext.setState(active === true ? 1 : 0);
 		await actionContext.setTitle(title);

@@ -1,9 +1,10 @@
 import { clearActionError, showActionAlert } from "./action-feedback.js";
+import { fitKeyLabel } from "./guest-label.js";
 import { action, type KeyAction, type KeyDownEvent, SingletonAction, type DidReceiveSettingsEvent, type WillAppearEvent } from "@elgato/streamdeck";
 import { normalizeSelectGuestSettings } from "../api/settings.js";
 import type { SelectGuestSettings, StreamChoice } from "../api/types.js";
 import { selectedTargetStore, sessionStore } from "../services.js";
-import { applyTemplateTokens, findChoiceOrFallback, resolveGuestTargetChoice } from "./guest-targeting.js";
+import { applyTemplateTokens, defaultGuestLabel, findChoiceOrFallback, resolveGuestTargetChoice } from "./guest-targeting.js";
 
 @action({ UUID: "ninja.vdo.streamdeck.select-guest" })
 export class SelectGuestAction extends SingletonAction<SelectGuestSettings> {
@@ -151,10 +152,10 @@ function defaultSelectTitle(settings: SelectGuestSettings, choice: StreamChoice 
 		if (typeof choice.position === "number") {
 			return `${prefix}\nG${choice.position}`;
 		}
-		return `${prefix}\n${shortLabel(choice.label || choice.streamID)}`;
+		return `${prefix}\n${fitKeyLabel(defaultGuestLabel(choice.label || choice.streamID))}`;
 	}
 	if (selectedID) {
-		return `Target\n${shortLabel(selectedID)}`;
+		return `Target\n${fitKeyLabel(selectedID)}`;
 	}
 	if (settings.mode === "next") {
 		return "Next\nTarget";
@@ -166,8 +167,4 @@ function defaultSelectTitle(settings: SelectGuestSettings, choice: StreamChoice 
 		return "Held\nTarget";
 	}
 	return "Select\nTarget";
-}
-
-function shortLabel(value: string): string {
-	return value.length > 12 ? `${value.slice(0, 11)}...` : value;
 }
