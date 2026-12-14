@@ -502,10 +502,20 @@ try {
 		assert.equal(apiState.localMuted, behavior === "off");
 	}
 	assert.equal(streamDeckMessages.slice(beforeRelayFailure).some(message => message.context === "connection" && message.event === "setState" && message.payload.state === 0), false, "Healthy HTTP must keep the status key ready through relay retries");
+	const inspector = { action: "ninja.vdo.streamdeck.local-control", context: "local-mic", device: "runtime-device" };
+	sendToPlugin({ event: "propertyInspectorDidAppear", ...inspector });
+	const status = () => latestOutput(inspector.context, "sendToPropertyInspector")?.payload;
 	pageUnavailable = true;
 	await waitFor(() => latestOutput("connection", "setTitle")?.payload.title === "No VDO\nPage", "real page loss reported while relay is unavailable");
+	await waitFor(() => status()?.type === "status" && status().state === "no-page" && !status().ok, "open inspector reports page loss without a manual test");
 	pageUnavailable = false;
 	await waitFor(() => latestOutput("connection", "setState")?.payload.state === 1, "HTTP page recovery restores ready status");
+	await waitFor(() => status()?.type === "status" && status().state === "connected" && status().ok, "open inspector reports page recovery");
+	sendToPlugin({ event: "propertyInspectorDidDisappear", ...inspector });
+	const closed = streamDeckMessages.length;
+	pageUnavailable = true;
+	await waitFor(() => latestOutput("connection", "setTitle")?.payload.title === "No VDO\nPage", "status key still updates after closing the inspector");
+	assert.equal(streamDeckMessages.slice(closed).some(message => message.event === "sendToPropertyInspector"), false);
 	console.log("streamdeck bundled runtime integration passed: every action type, polling, keys, dials, persistence, readback, transport, and HTTP status during relay failure");
 } catch (error) {
 	throw new Error(`${error instanceof Error ? error.message : String(error)}\nstdout:\n${stdout}\nstderr:\n${stderr}`);

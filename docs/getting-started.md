@@ -44,7 +44,7 @@ Already have a page open? Use [an existing page](#use-an-existing-page-or-a-came
 
 ### Check the connection
 
-Keep the browser tab open. Return to Stream Deck and click **Test connection**.
+Keep the browser tab open. The status at the top of the settings panel updates automatically. Click **Test connection** to check again.
 
 ✅ **Ready:** the panel says **VDO.Ninja page answered** and the Connection Status key turns green.
 
@@ -84,7 +84,7 @@ Press the key to mute or unmute that page's microphone. The page must have a mic
 
 For an existing Screen Share key, change **Screen share mode** from **Replace camera** to **Match page button**. Mode selection requires a publisher page that supports the `screenshare` API action.
 
-Reload, hangup, recovery, and transfer actions ask for a second press by default. Press again promptly when the key says **Press again**.
+Reload, hangup, recovery, and transfer actions ask for a second press by default. For a guest hangup or transfer, check the name on the key before pressing again. Let the prompt expire to cancel.
 
 ### Read the keys
 

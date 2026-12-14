@@ -206,7 +206,7 @@ try {
 	const hangup = { command: "hangup", targetMode: "slot", target: String(byLabel.Bob), dangerousConfirm: true };
 	appear("hangup", "guest-command", hangup);
 	press("hangup", "guest-command", hangup);
-	await waitFor(() => latest("hangup", "setTitle")?.title === "Press\nagain", "first hangup press arms the key");
+	await waitFor(() => latest("hangup", "setTitle")?.title === "Bob\nPress again", "first hangup press names Bob");
 	await delay(500);
 	assert.equal((await guestState()).length, 2, "first hangup press must not hang up");
 	press("hangup", "guest-command", hangup);

@@ -16,7 +16,7 @@ Requires the Stream Deck app **6.9+** on Windows 10+ or macOS 12+, and Stream De
 2. In Stream Deck, drag **Connection Status** onto an empty key.
 3. In the panel below the keys, click **Generate secure key**.
 4. Leave **Director mixer room** selected, enter your room name, and click **Open VDO.Ninja**.
-5. Keep that browser tab open. Click **Test connection**; the panel should say **VDO.Ninja page answered**.
+5. Keep that browser tab open. Wait for **VDO.Ninja page answered** or click **Test connection** to check now.
 6. Add the controls you need. They share this connection automatically.
 
 All VDO.Ninja actions share **one connection**, across Stream Deck profiles. Changing the key changes the page they control. Already have a page with `api=` in its URL? Paste the full link into **Connection key or VDO.Ninja link**, then test. For a link without an API key, choose **Existing VDO.Ninja URL** and open the generated link.

@@ -209,16 +209,19 @@
       transform: rotate(90deg);
     }
 
+    #setupDetails, #setupDetails details {
+      margin-top: 6px;
+    }
+
     .setup-summary {
       font-size: 13px;
       font-weight: 700;
       color: var(--text);
-      padding: 2px 0;
     }
 
     .setup-step {
-      margin-top: 12px;
-      padding: 11px 12px 13px;
+      margin-top: 8px;
+      padding: 9px 10px;
       border: 1px solid var(--border);
       border-radius: 8px;
       background: var(--surface);
@@ -228,7 +231,7 @@
       display: flex;
       align-items: center;
       gap: 8px;
-      margin: 0 0 2px;
+      margin: 0;
       color: #eef4ff;
       font-size: 12px;
       font-weight: 700;
@@ -248,6 +251,56 @@
       font-weight: 700;
     }
 
+    .setup-field {
+      display: grid;
+      grid-template-columns: 86px minmax(0, 1fr);
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .setup-field label {
+      margin: 0;
+    }
+
+    #apiKey {
+      margin-top: 6px;
+    }
+
+    .setup-buttons, .setup-test {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .setup-buttons button {
+      padding: 4px 6px;
+    }
+
+    #setupDetails input, #setupDetails select, #setupDetails button, #setupDetails summary {
+      scroll-margin-top: 56px;
+    }
+
+    .setup-test {
+      grid-template-columns: 1fr auto;
+    }
+
+    @media (max-width: 319px) {
+      .setup-buttons {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .setup-buttons .primary {
+        grid-column: 1 / -1;
+      }
+
+      .setup-field {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 3px;
+      }
+    }
+
     .full-button {
       width: 100%;
       margin-top: 8px;
@@ -264,8 +317,17 @@
     }
 
     .intro {
-      margin: 0 0 10px;
+      margin: 0;
       color: var(--text-secondary);
+    }
+
+    #statusBox {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      min-height: 20px;
+      margin: 0 0 6px;
+      padding: 6px 10px;
     }
 
     .status {
@@ -385,7 +447,7 @@
       overflow-wrap: anywhere;
     }
 
-    .copy-state:empty {
+    .copy-state:empty, #linkHelp:empty {
       display: none;
     }
 
@@ -438,15 +500,14 @@
     </div>
 
     <details id="setupDetails" open>
-      <summary class="setup-summary">Connect VDO.Ninja (3 steps)</summary>
-      <p class="intro">Connect once for all VDO.Ninja actions. No account needed. Keep the key private: anyone with it can control your page.</p>
+      <summary class="setup-summary">Connect VDO.Ninja</summary>
+      <p class="intro">All actions share this key. Keep the key and link private.</p>
 
       <div class="setup-step">
-        <div class="setup-step-title"><span class="step-badge">1</span> Create a secure connection key</div>
-        <label for="apiKey">Connection key or VDO.Ninja link</label>
+        <label class="setup-step-title" for="apiKey"><span class="step-badge">1</span> Connection key or VDO.Ninja link</label>
         <input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste an API key or a link with &api=...">
-        <button id="generateKey" type="button" class="primary full-button">Generate secure key</button>
-        <div class="button-row two">
+        <div class="setup-buttons">
+          <button id="generateKey" type="button" class="primary">Generate secure key</button>
           <button id="copyKey" type="button">Copy key</button>
           <button id="hideKey" type="button" aria-controls="apiKey generatedUrl" aria-pressed="false">Show key</button>
         </div>
@@ -454,39 +515,43 @@
 
       <div class="setup-step">
         <div class="setup-step-title"><span class="step-badge">2</span> Build the page link</div>
-        <label for="pageType">Page to control</label>
-        <select id="pageType">
-          <option value="director">Director mixer room (recommended)</option>
-          <option value="push">Push camera</option>
-          <option value="view">View stream</option>
-          <option value="scene">Scene / clean output</option>
-          <option value="custom">Existing VDO.Ninja URL</option>
-        </select>
+        <div class="setup-field">
+          <label for="pageType">Page to control</label>
+          <select id="pageType">
+            <option value="director">Director mixer room</option>
+            <option value="push">Push camera</option>
+            <option value="view">View stream</option>
+            <option value="scene">Scene / clean output</option>
+            <option value="custom">Existing VDO.Ninja URL</option>
+          </select>
+        </div>
 
-        <div id="roomGroup" class="field-group">
+        <div id="roomGroup" class="setup-field">
           <label for="roomName">Room name</label>
           <input id="roomName" type="text" spellcheck="false" placeholder="my-show-room">
         </div>
 
-        <div id="streamGroup" class="field-group hidden">
+        <div id="streamGroup" class="setup-field hidden">
           <label for="streamId">Stream ID</label>
           <input id="streamId" type="text" spellcheck="false" placeholder="guest1">
         </div>
 
-        <div id="sceneGroup" class="field-group hidden">
+        <div id="sceneGroup" class="setup-field hidden">
           <label for="sceneId">Scene ID or name</label>
           <input id="sceneId" type="text" spellcheck="false" placeholder="1">
         </div>
 
-        <div id="customUrlGroup" class="field-group hidden">
+        <div id="customUrlGroup" class="setup-field hidden">
           <label for="customUrl">VDO.Ninja URL</label>
           <input id="customUrl" type="url" spellcheck="false" placeholder="https://vdo.ninja/?director=my-room">
         </div>
 
-        <label for="generatedUrl">Page link (contains your key)</label>
-        <input id="generatedUrl" type="password" readonly autocomplete="off" aria-describedby="linkHelp">
-        <button id="openUrl" type="button" class="primary full-button">Open VDO.Ninja</button>
-        <div class="button-row two">
+        <div class="setup-field">
+          <label for="generatedUrl" title="This link contains your connection key.">Page link</label>
+          <input id="generatedUrl" type="password" readonly autocomplete="off" aria-describedby="linkHelp">
+        </div>
+        <div class="setup-buttons">
+          <button id="openUrl" type="button" class="primary">Open VDO.Ninja</button>
           <button id="copyUrl" type="button">Copy link</button>
           <button id="showQr" type="button" aria-controls="qrPanel" aria-expanded="false">Show QR</button>
         </div>
@@ -494,12 +559,12 @@
           <canvas id="qrCanvas" width="180" height="180" role="img" aria-label="Generated VDO.Ninja link QR code"></canvas>
           <div class="hint">Scan to open on another device. Keep this QR code private; it contains your key.</div>
         </div>
-        <div id="linkHelp" class="hint">Open this URL and keep the VDO.Ninja page open while using Stream Deck. Use a different connection key for each page you want to control separately.</div>
+        <div id="linkHelp" class="hint">Keep the VDO.Ninja page open.</div>
       </div>
 
-      <div class="setup-step">
+      <div class="setup-step setup-test">
         <div class="setup-step-title"><span class="step-badge">3</span> Confirm it answers</div>
-        <button id="testConnection" type="button" class="primary full-button">Test connection</button>
+        <button id="testConnection" type="button" class="primary">Test connection</button>
       </div>
 
       <details>
@@ -1224,7 +1289,7 @@
         return;
       }
       lastConnectionKey = connectionKey;
-      updateStatusFromState(globalSettings.apiKey ? "unknown" : "missing-key");
+      updateStatus("warn", statusMessage(globalSettings.apiKey ? "unknown" : "missing-key"));
     }
 
     function renderAction() {
@@ -1903,7 +1968,7 @@
       byId("showQr").disabled = !ready;
       byId("testConnection").disabled = !hasKey;
       byId("linkHelp").textContent = ready
-        ? "Open this URL and keep the VDO.Ninja page open while using Stream Deck. Use a different connection key for each separately controlled page."
+        ? "Keep the VDO.Ninja page open."
         : missingLinkMessage();
       if (qrVisible) {
         if (ready) {
@@ -1929,7 +1994,7 @@
     }
 
     function missingLinkMessage() {
-      if (!(byId("apiKey").value || "").trim()) return "Generate or enter an API key first.";
+      if (!(byId("apiKey").value || "").trim()) return "";
       if (/^https?:/i.test(byId("apiKey").value.trim())) return "Paste a full link with an api key, or generate a key above.";
       const type = byId("pageType").value || "director";
       if ((type === "director" || type === "scene") && !(byId("roomName").value || "").trim()) return "Enter the room name used by VDO.Ninja.";
@@ -2346,12 +2411,13 @@
         if (text.textContent !== message) text.textContent = message;
         byId("actionErrorBox").classList.toggle("hidden", !message);
       } else if (payload.type === "status" || payload.type === "connectionTestResult") {
+        if (/^https?:/i.test(byId("apiKey").value.trim())) return;
         const state = payload.state || "";
         const ok = payload.ok === true;
         latestConnectionState = state;
         latestCapabilities = payload.capabilities && typeof payload.capabilities === "object" ? payload.capabilities : null;
         updateStatus(
-          ok ? "ok" : state === "no-page" || state === "timeout" || state === "connecting" ? "warn" : "error",
+          ok ? "ok" : state === "no-page" || state === "timeout" || state === "connecting" || state === "missing-key" ? "warn" : "error",
           (payload.message || statusMessage(state)) + transportStatusSuffix(payload.transport)
         );
         renderCapabilityHint();
@@ -2365,16 +2431,6 @@
       }
     }
 
-    function updateStatusFromState(state) {
-      if (state === "missing-key") {
-        updateStatus("warn", "Generate or enter an API key, then open a VDO.Ninja URL using the same key.");
-      } else if (state === "unknown") {
-        updateStatus("warn", "Open the generated VDO.Ninja URL, then test the connection.");
-      } else {
-        updateStatus("warn", statusMessage(state));
-      }
-    }
-
     function statusMessage(state) {
       if (state === "connected") return "VDO.Ninja page answered.";
       if (state === "no-page") return "Waiting for a VDO.Ninja page using this API key.";
@@ -2382,7 +2438,7 @@
       if (state === "connecting") return "Connecting to the API relay.";
       if (state === "error") return "The API connection reported an error.";
       if (state === "missing-key") return "Generate or enter an API key first.";
-      return "Open the generated VDO.Ninja URL, then test the connection.";
+      return "Open the page, then test the connection.";
     }
 
     function transportStatusSuffix(transport) {

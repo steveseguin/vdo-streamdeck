@@ -2,10 +2,28 @@ import { afterEach, expect, it, vi } from "vitest";
 
 vi.mock("@elgato/streamdeck", () => ({ default: {
 	settings: { getGlobalSettings: vi.fn(async () => ({ apiKey: "test-only" })), onDidReceiveGlobalSettings: vi.fn() },
-	ui: { onSendToPlugin: vi.fn(), sendToPropertyInspector: vi.fn() }
+	ui: { action: {}, onSendToPlugin: vi.fn(), sendToPropertyInspector: vi.fn() }
 } }));
 
 afterEach(() => { vi.clearAllTimers(); vi.useRealTimers(); vi.restoreAllMocks(); });
+
+it("refreshes setup hints when page details follow the guest list and skips unchanged polls", async () => {
+	vi.useFakeTimers();
+	const { default: sdk } = await import("@elgato/streamdeck");
+	const { initializeServices, vdoClient } = await import("../src/services.js");
+	vi.spyOn(vdoClient, "configure").mockImplementation(() => undefined);
+	vi.spyOn(vdoClient, "sendCommand").mockResolvedValue({});
+	await initializeServices();
+	const client = vdoClient as unknown as { handleMessage(raw: string): void };
+	const send = vi.mocked(sdk.ui.sendToPropertyInspector).mockClear();
+	client.handleMessage(JSON.stringify({ callback: { action: "getGuestList", result: {} } }));
+	expect(send.mock.calls.at(-1)![0]).toMatchObject({ state: "connected", capabilities: { director: false } });
+	const details = JSON.stringify({ callback: { action: "getDetails", result: { local: { localStream: true, director: true } } } });
+	client.handleMessage(details);
+	expect(send.mock.calls.at(-1)![0]).toMatchObject({ state: "connected", capabilities: { director: true } });
+	client.handleMessage(details);
+	expect(send).toHaveBeenCalledTimes(2);
+});
 
 it("tests the page again instead of reporting a cached connected state", async () => {
 	vi.useFakeTimers();
@@ -45,4 +63,9 @@ it.each([false, true])("WebSocket connection test requires a fresh reply: %s", a
 	await vi.advanceTimersByTimeAsync(6500);
 	await result;
 	expect(vi.mocked(sdk.ui.sendToPropertyInspector).mock.calls.at(-1)![0]).toMatchObject({ type: "connectionTestResult", ok: reply });
+	if (!reply) {
+		// A late response can arrive without changing the cached connected state.
+		client.handleMessage(JSON.stringify({ update: { action: "details" } }));
+		expect(vi.mocked(sdk.ui.sendToPropertyInspector).mock.calls.at(-1)![0]).toMatchObject({ type: "status", state: "connected", ok: true });
+	}
 });

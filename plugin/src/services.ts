@@ -18,6 +18,7 @@ let refreshTimer: NodeJS.Timeout | null = null;
 let pendingGuestListRefresh = false;
 let pollTimer: NodeJS.Timeout | null = null;
 let pollInFlight = false;
+let lastInspectorStatus = "";
 let obsConnectionSettings: Pick<GlobalSettings, "obsPort" | "obsPassword"> = {};
 
 export function getObsConnectionSettings(): Pick<GlobalSettings, "obsPort" | "obsPassword"> {
@@ -31,6 +32,11 @@ export async function initializeServices(): Promise<void> {
 	registerPropertyInspectorMessages();
 	selectedTargetStore.subscribe(() => {
 		if (streamDeck.ui.action) void sendInspectorTargets().catch(() => undefined);
+	});
+	// A guest list can confirm the connection before the page details arrive.
+	// Refresh the open panel when either the state or its setup hints change.
+	sessionStore.subscribe(() => {
+		if (streamDeck.ui.action) void sendInspectorStatus("refresh").catch(() => undefined);
 	});
 	vdoClient.onState(state => sessionStore.setConnectionState(state));
 	vdoClient.onCallback(callback => sessionStore.applyCallback(callback));
@@ -178,15 +184,21 @@ function waitForFreshPageResponse(timeoutMs: number): Promise<boolean> {
 	});
 }
 
-async function sendInspectorStatus(type: string, ok?: boolean, message?: string): Promise<void> {
+async function sendInspectorStatus(type: "status" | "refresh" | "connectionTestResult", ok = isVdoConnected(), message?: string): Promise<void> {
+	const state = vdoClient.connectionState;
+	const capabilities = getInspectorCapabilities();
+	// A manual test can fail while still connected. Let the next page reply clear that warning.
+	const status = JSON.stringify([state, ok, capabilities]);
+	if (type === "refresh" && status === lastInspectorStatus) return;
+	lastInspectorStatus = status;
 	await sendInspectorResponse({
-		type,
-		ok: ok ?? vdoClient.connectionState === "connected",
-		state: vdoClient.connectionState,
+		type: type === "refresh" ? "status" : type,
+		ok,
+		state,
 		streamCount: sessionStore.getStreamCount(),
 		transport: vdoClient.getTransportStats(),
-		capabilities: getInspectorCapabilities(),
-		message: message || statusMessage(vdoClient.connectionState)
+		capabilities,
+		message: message || statusMessage(state)
 	});
 }
 

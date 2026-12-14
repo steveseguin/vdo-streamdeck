@@ -65,7 +65,8 @@ describe("property inspector contract", () => {
 	});
 
 	it("keeps first-run setup focused and advanced transport controls collapsed", () => {
-		expect(inspector).toContain("Create a secure connection key");
+		expect(inspector).toContain("Connection key or VDO.Ninja link");
+		expect(inspector).toContain("Generate secure key");
 		expect(inspector).toContain("Build the page link");
 		expect(inspector).toContain("Confirm it answers");
 		expect(inspector).toContain('<details id="setupDetails" open>');
@@ -228,6 +229,10 @@ describe("property inspector contract", () => {
 		field("apiKey").value = link;
 		field("apiKey").onchange?.();
 		field("testConnection").onclick?.();
+		expect(field("statusText").textContent).toContain("Link not imported");
+		harness.socket.onmessage({ data: JSON.stringify({
+			event: "sendToPropertyInspector", payload: { type: "status", state: "connected", ok: true }
+		}) });
 		expect(field("statusText").textContent).toContain("Link not imported");
 		expect(field("testConnection").disabled).toBe(true);
 		expect(field("openUrl").disabled).toBe(true);

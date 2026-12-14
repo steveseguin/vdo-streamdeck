@@ -81,8 +81,9 @@ export class MixerControlAction extends SingletonAction<MixerControlSettings> {
 
 	private async render(actionContext: KeyAction<MixerControlSettings>, rawSettings?: MixerControlSettings): Promise<void> {
 		// State polls redraw visible keys; keep the confirmation prompt while armed.
-		if (this.confirmations.isArmed(actionContext.id)) {
-			await actionContext.setTitle("Press\nagain");
+		const prompt = this.confirmations.getTitle(actionContext.id);
+		if (prompt) {
+			await actionContext.setTitle(prompt);
 			return;
 		}
 		const settings = normalizeMixerControlSettings(rawSettings || (await actionContext.getSettings<MixerControlSettings>()));

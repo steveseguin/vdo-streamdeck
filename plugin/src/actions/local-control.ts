@@ -128,8 +128,9 @@ export class LocalControlAction extends SingletonAction<LocalControlSettings> {
 
 	private async render(actionContext: KeyAction<LocalControlSettings>, rawSettings?: LocalControlSettings): Promise<void> {
 		// State polls redraw visible keys; keep the confirmation prompt while armed.
-		if (this.confirmations.isArmed(actionContext.id)) {
-			await actionContext.setTitle("Press\nagain");
+		const prompt = this.confirmations.getTitle(actionContext.id);
+		if (prompt) {
+			await actionContext.setTitle(prompt);
 			return;
 		}
 		const settings = normalizeLocalControlSettings(rawSettings || (await actionContext.getSettings<LocalControlSettings>()));

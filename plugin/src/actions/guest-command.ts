@@ -3,7 +3,7 @@ import { setCommandIcon } from "./command-icon.js";
 import { action, type KeyAction, type KeyDownEvent, SingletonAction, type DidReceiveSettingsEvent, type WillAppearEvent, type WillDisappearEvent } from "@elgato/streamdeck";
 import { buildGuestCommandPayload, getGuestCommandDefinition } from "../api/command-registry.js";
 import { normalizeGuestCommandSettings } from "../api/settings.js";
-import type { GuestCommandSettings, StreamState } from "../api/types.js";
+import type { GuestCommandSettings, StreamChoice, StreamState } from "../api/types.js";
 import { selectedTargetStore, sessionStore, vdoClient } from "../services.js";
 import { renderGuestTitle, resolveGuestTargetChoice, resolveGuestTargetValue } from "./guest-targeting.js";
 
@@ -47,7 +47,8 @@ export class GuestCommandAction extends SingletonAction<GuestCommandSettings> {
 		const guest = choice?.UUID || choice?.streamID;
 
 		if (definition.dangerous && settings.dangerousConfirm !== false && !this.confirmations.consume(ev, guest)) {
-			await this.confirmations.arm(ev, () => this.render(ev.action, settings), guest);
+			const title = definition.id === "hangup" || definition.id === "forward" ? guestConfirmationTitle(choice) : undefined;
+			await this.confirmations.arm(ev, () => this.render(ev.action, settings), guest, title);
 			return;
 		}
 
@@ -83,8 +84,9 @@ export class GuestCommandAction extends SingletonAction<GuestCommandSettings> {
 
 	private async render(actionContext: KeyAction<GuestCommandSettings>, rawSettings?: GuestCommandSettings): Promise<void> {
 		// State polls redraw visible keys; keep the confirmation prompt while armed.
-		if (this.confirmations.isArmed(actionContext.id)) {
-			await actionContext.setTitle("Press\nagain");
+		const prompt = this.confirmations.getTitle(actionContext.id);
+		if (prompt) {
+			await actionContext.setTitle(prompt);
 			return;
 		}
 		const settings = normalizeGuestCommandSettings(rawSettings || (await actionContext.getSettings<GuestCommandSettings>()));
@@ -126,6 +128,20 @@ export class GuestCommandAction extends SingletonAction<GuestCommandSettings> {
 		}
 		return undefined;
 	}
+}
+
+function guestConfirmationTitle(choice: StreamChoice | undefined): string | undefined {
+	if (!choice) return undefined;
+	// Manual targets can be UUIDs. Resolve the display name without changing the command target.
+	if (choice.label === "Missing target") {
+		const target = choice.streamID;
+		choice = sessionStore.getStreamChoices({ includeLocal: false }).find(item => item.UUID === target);
+	}
+	const name = choice?.label?.replace(/\s+/g, " ").trim();
+	if (!name) return undefined;
+	const chars = Array.from(name);
+	const label = chars.length > 10 ? chars.slice(0, 9).join("") + "…" : name;
+	return `${label}\nPress again`;
 }
 
 function firstBoolean(...values: unknown[]): boolean | undefined {

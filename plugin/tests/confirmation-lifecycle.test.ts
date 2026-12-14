@@ -12,6 +12,7 @@ describe("dangerous-action confirmation lifecycle", () => {
 		["guest", GuestCommandAction, { command: "hangup", target: "1" }],
 		["mixer", MixerControlAction, { command: "transferAllGuests", transferRoom: "test-room" }]
 	] as const) {
+		const prompt = name === "guest" ? "Test Guest\nPress again" : "Press\nagain";
 		it(`${name} consumes a confirmation before waiting for the command`, async () => {
 			vi.spyOn(sessionStore, "getStreamChoices").mockReturnValue([{ streamID: "test-guest", label: "Test Guest", position: 1 }]);
 			let finish!: () => void;
@@ -26,7 +27,7 @@ describe("dangerous-action confirmation lifecycle", () => {
 			finish();
 			await Promise.all([confirmed, third]);
 			expect(send).toHaveBeenCalledOnce();
-			expect(action.setTitle).toHaveBeenLastCalledWith("Press\nagain");
+			expect(action.setTitle).toHaveBeenLastCalledWith(prompt);
 			await handler.onKeyDown(event);
 			expect(send).toHaveBeenCalledTimes(2);
 		});
@@ -69,10 +70,10 @@ describe("dangerous-action confirmation lifecycle", () => {
 				const event = { action, payload: { settings } } as never;
 				await handler.onKeyDown(event);
 				expect(send).not.toHaveBeenCalled();
-				expect(action.setTitle).toHaveBeenLastCalledWith("Press\nagain");
+				expect(action.setTitle).toHaveBeenLastCalledWith(prompt);
 				// A state poll redraws the key while it is armed.
 				await (handler as unknown as { render(a: unknown, s: unknown): Promise<void> }).render(action, settings);
-				expect(action.setTitle).toHaveBeenLastCalledWith("Press\nagain");
+				expect(action.setTitle).toHaveBeenLastCalledWith(prompt);
 				if (transition === "echo") {
 					// Each state poll's getSettings reply arrives as didReceiveSettings.
 					await handler.onDidReceiveSettings({ action, payload: { settings } } as never);
@@ -88,7 +89,7 @@ describe("dangerous-action confirmation lifecycle", () => {
 				} else {
 					expect(send).not.toHaveBeenCalled();
 					expect(action.showOk).not.toHaveBeenCalled();
-					expect(action.setTitle).toHaveBeenLastCalledWith("Press\nagain");
+					expect(action.setTitle).toHaveBeenLastCalledWith(prompt);
 				}
 			});
 		}

@@ -10,12 +10,13 @@ type FailureReason = "command" | "target" | "selection" | "media" | "ptz";
 const lastErrors = new WeakMap<object, string>();
 
 export class KeyConfirmations {
-	private readonly pending = new Map<string, { until: number; settings: JsonObject; guest?: string }>();
+	private readonly pending = new Map<string, { until: number; settings: JsonObject; guest?: string; title: string }>();
 
 	constructor(private readonly durationMs: number) {}
 
-	isArmed(id: string): boolean {
-		return (this.pending.get(id)?.until || 0) > Date.now();
+	getTitle(id: string): string | undefined {
+		const prompt = this.pending.get(id);
+		return prompt && prompt.until > Date.now() ? prompt.title : undefined;
 	}
 
 	cancel(id: string): void {
@@ -40,9 +41,9 @@ export class KeyConfirmations {
 		return prompt.until > Date.now() && prompt.guest === guest && isDeepStrictEqual(prompt.settings, ev.payload.settings);
 	}
 
-	async arm(ev: KeyDownEvent, onExpire: () => Promise<void>, guest?: string): Promise<void> {
+	async arm(ev: KeyDownEvent, onExpire: () => Promise<void>, guest?: string, title = "Press\nagain"): Promise<void> {
 		const id = ev.action.id;
-		const prompt = { until: Date.now() + this.durationMs, settings: ev.payload.settings, guest };
+		const prompt = { until: Date.now() + this.durationMs, settings: ev.payload.settings, guest, title };
 		this.pending.set(id, prompt);
 		setTimeout(() => {
 			if (this.pending.get(id) !== prompt) return;
@@ -50,7 +51,7 @@ export class KeyConfirmations {
 			void onExpire();
 		}, this.durationMs + 100);
 		await ev.action.setState(0);
-		if (this.pending.get(id) === prompt) await ev.action.setTitle("Press\nagain");
+		if (this.pending.get(id) === prompt) await ev.action.setTitle(title);
 	}
 }
 
