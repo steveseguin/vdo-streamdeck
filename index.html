@@ -4,7 +4,7 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>VDO.Ninja for Stream Deck</title>
-	<meta name="description" content="Free Stream Deck plugin for VDO.Ninja. Mute guests, switch scenes, move PTZ cameras, and adjust audio from Stream Deck keys and dials, with live feedback on every key.">
+	<meta name="description" content="Free Stream Deck plugin for VDO.Ninja. Mute guests, switch scenes, move PTZ cameras, and adjust audio from Stream Deck keys and dials. See live mic, camera, and scene status.">
 	<meta property="og:title" content="VDO.Ninja for Stream Deck">
 	<meta property="og:description" content="Run your VDO.Ninja show from Stream Deck keys and dials. Free, no account needed.">
 	<meta property="og:image" content="https://steveseguin.github.io/vdo-streamdeck/docs/assets/demo-poster.jpg">
@@ -67,8 +67,8 @@
 		/* Header */
 		header { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
 		.bar { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 16px; }
-		.logo { display: flex; align-items: center; gap: 10px; font-weight: 700; white-space: nowrap; text-decoration: none; letter-spacing: -0.01em; }
-		.logo img { width: 30px; height: 30px; border-radius: 8px; }
+		.logo { display: flex; align-items: center; gap: 10px; font-weight: 700; line-height: 1.2; text-wrap: balance; text-decoration: none; letter-spacing: -0.01em; }
+		.logo img { flex: none; width: 30px; height: 30px; border-radius: 8px; }
 		nav { display: flex; align-items: center; gap: 6px; }
 		nav a { text-decoration: none; color: var(--text-2); font-size: 14px; font-weight: 500; padding: 8px 12px; border-radius: 8px; }
 		nav a:hover { color: var(--text); background: var(--surface-2); }
@@ -146,6 +146,7 @@
 
 		footer { border-top: 1px solid var(--border); padding: 28px 0 40px; color: var(--muted); font-size: 14px; }
 		.foot { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+		.foot nav { flex-wrap: wrap; }
 		.foot nav a { padding: 4px 8px; }
 
 		@media (max-width: 860px) {
@@ -175,7 +176,7 @@
 		<div class="wrap hero">
 			<span class="eyebrow"><span class="dot" aria-hidden="true"></span>Free plugin · Beta · <span class="version-label">Latest release</span></span>
 			<h1>Run your VDO.Ninja show from <em>Stream Deck</em></h1>
-			<p class="lede">Mute guests, switch scenes, move PTZ cameras, and adjust audio from Stream Deck keys and dials. Every key shows live state from your VDO.Ninja page. No account, and no extra software.</p>
+			<p class="lede">Mute guests, switch scenes, move PTZ cameras, and adjust audio from Stream Deck keys and dials. See which mics are live and who's in a scene. No VDO.Ninja account or Companion setup needed.</p>
 			<div class="cta">
 				<a class="btn btn-primary download-link" href="https://github.com/steveseguin/vdo-streamdeck/releases/latest">
 					<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg>

@@ -1,4 +1,4 @@
-import { clearActionError, showActionAlert } from "./action-feedback.js";
+import { clearActionError, KeyConfirmations, showActionAlert } from "./action-feedback.js";
 import { setCommandIcon } from "./command-icon.js";
 import { action, type KeyAction, type KeyDownEvent, SingletonAction, type DidReceiveSettingsEvent, type WillAppearEvent, type WillDisappearEvent } from "@elgato/streamdeck";
 import { buildGuestCommandPayload, getGuestCommandDefinition } from "../api/command-registry.js";
@@ -9,9 +9,7 @@ import { renderGuestTitle, resolveGuestTargetChoice, resolveGuestTargetValue } f
 
 @action({ UUID: "ninja.vdo.streamdeck.guest-command" })
 export class GuestCommandAction extends SingletonAction<GuestCommandSettings> {
-	private armedUntil = new Map<string, number>();
-	private armedSettings = new Map<string, string>();
-	private armedGuest = new Map<string, string | undefined>();
+	private readonly confirmations = new KeyConfirmations(2000);
 
 	constructor() {
 		super();
@@ -19,8 +17,7 @@ export class GuestCommandAction extends SingletonAction<GuestCommandSettings> {
 			void this.refreshVisible();
 		});
 		selectedTargetStore.subscribe(() => {
-			this.armedUntil.clear();
-			this.armedGuest.clear();
+			this.confirmations.clear();
 			void this.refreshVisible();
 		});
 	}
@@ -32,19 +29,14 @@ export class GuestCommandAction extends SingletonAction<GuestCommandSettings> {
 	}
 
 	override async onDidReceiveSettings(ev: DidReceiveSettingsEvent<GuestCommandSettings>): Promise<void> {
-		// getSettings replies also arrive here; only a real change cancels a pending confirmation.
-		if (this.armedSettings.get(ev.action.id) !== JSON.stringify(ev.payload.settings)) {
-			this.armedUntil.delete(ev.action.id);
-			this.armedGuest.delete(ev.action.id);
-		}
+		this.confirmations.cancelIfChanged(ev.action.id, ev.payload.settings);
 		if (ev.action.isKey()) {
 			await this.render(ev.action, ev.payload.settings);
 		}
 	}
 
 	override async onWillDisappear(ev: WillDisappearEvent<GuestCommandSettings>): Promise<void> {
-		this.armedUntil.delete(ev.action.id);
-		this.armedGuest.delete(ev.action.id);
+		this.confirmations.cancel(ev.action.id);
 	}
 
 	override async onKeyDown(ev: KeyDownEvent<GuestCommandSettings>): Promise<void> {
@@ -54,16 +46,8 @@ export class GuestCommandAction extends SingletonAction<GuestCommandSettings> {
 		const choice = resolveGuestTargetChoice(settings);
 		const guest = choice?.UUID || choice?.streamID;
 
-		if (definition.dangerous && settings.dangerousConfirm !== false && (!this.isArmed(ev.action.id) || this.armedGuest.get(ev.action.id) !== guest)) {
-			this.arm(ev.action.id, ev.payload.settings);
-			this.armedGuest.set(ev.action.id, guest);
-			await ev.action.setState(0);
-			await ev.action.setTitle("Press\nagain");
-			setTimeout(() => {
-				if (!this.isArmed(ev.action.id)) {
-					void this.render(ev.action, settings);
-				}
-			}, 2100);
+		if (definition.dangerous && settings.dangerousConfirm !== false && !this.confirmations.consume(ev, guest)) {
+			await this.confirmations.arm(ev, () => this.render(ev.action, settings), guest);
 			return;
 		}
 
@@ -85,8 +69,6 @@ export class GuestCommandAction extends SingletonAction<GuestCommandSettings> {
 			await showActionAlert(ev.action, "command", error);
 		}
 
-		this.armedUntil.delete(ev.action.id);
-		this.armedGuest.delete(ev.action.id);
 		await this.render(ev.action, settings);
 	}
 
@@ -101,7 +83,7 @@ export class GuestCommandAction extends SingletonAction<GuestCommandSettings> {
 
 	private async render(actionContext: KeyAction<GuestCommandSettings>, rawSettings?: GuestCommandSettings): Promise<void> {
 		// State polls redraw visible keys; keep the confirmation prompt while armed.
-		if (this.isArmed(actionContext.id)) {
+		if (this.confirmations.isArmed(actionContext.id)) {
 			await actionContext.setTitle("Press\nagain");
 			return;
 		}
@@ -143,21 +125,6 @@ export class GuestCommandAction extends SingletonAction<GuestCommandSettings> {
 			return isTruthyMapValue(stream.others?.["remove-queue"]);
 		}
 		return undefined;
-	}
-
-	private arm(actionId: string, settings: GuestCommandSettings): void {
-		this.armedUntil.set(actionId, Date.now() + 2000);
-		this.armedSettings.set(actionId, JSON.stringify(settings));
-	}
-
-	private isArmed(actionId: string): boolean {
-		const until = this.armedUntil.get(actionId) || 0;
-		if (until > Date.now()) {
-			return true;
-		}
-		this.armedUntil.delete(actionId);
-		this.armedGuest.delete(actionId);
-		return false;
 	}
 }
 

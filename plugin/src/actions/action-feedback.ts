@@ -1,4 +1,6 @@
-import streamDeck from "@elgato/streamdeck";
+import { isDeepStrictEqual } from "node:util";
+import streamDeck, { type KeyDownEvent } from "@elgato/streamdeck";
+import type { JsonObject } from "@elgato/utils";
 
 type FeedbackAction = { id: string; showAlert(): Promise<void> };
 type FailureReason = "command" | "target" | "selection" | "media" | "ptz";
@@ -6,6 +8,51 @@ type FailureReason = "command" | "target" | "selection" | "media" | "ptz";
 // SDK events and the inspector share the same action object. Keeping errors
 // against that object lets them expire when the action leaves the deck.
 const lastErrors = new WeakMap<object, string>();
+
+export class KeyConfirmations {
+	private readonly pending = new Map<string, { until: number; settings: JsonObject; guest?: string }>();
+
+	constructor(private readonly durationMs: number) {}
+
+	isArmed(id: string): boolean {
+		return (this.pending.get(id)?.until || 0) > Date.now();
+	}
+
+	cancel(id: string): void {
+		this.pending.delete(id);
+	}
+
+	clear(): void {
+		this.pending.clear();
+	}
+
+	// State polls echo settings back to the action. Only edits cancel the prompt.
+	cancelIfChanged(id: string, settings: JsonObject): void {
+		const prompt = this.pending.get(id);
+		if (prompt && !isDeepStrictEqual(prompt.settings, settings)) this.cancel(id);
+	}
+
+	consume(ev: KeyDownEvent, guest?: string): boolean {
+		const prompt = this.pending.get(ev.action.id);
+		if (!prompt) return false;
+		// A third press must start a fresh pair even while the command is in flight.
+		this.cancel(ev.action.id);
+		return prompt.until > Date.now() && prompt.guest === guest && isDeepStrictEqual(prompt.settings, ev.payload.settings);
+	}
+
+	async arm(ev: KeyDownEvent, onExpire: () => Promise<void>, guest?: string): Promise<void> {
+		const id = ev.action.id;
+		const prompt = { until: Date.now() + this.durationMs, settings: ev.payload.settings, guest };
+		this.pending.set(id, prompt);
+		setTimeout(() => {
+			if (this.pending.get(id) !== prompt) return;
+			this.cancel(id);
+			void onExpire();
+		}, this.durationMs + 100);
+		await ev.action.setState(0);
+		if (this.pending.get(id) === prompt) await ev.action.setTitle("Press\nagain");
+	}
+}
 
 export async function showActionAlert(action: FeedbackAction, reason: FailureReason = "command", error?: unknown): Promise<void> {
 	lastErrors.set(action, errorMessage(reason, error));

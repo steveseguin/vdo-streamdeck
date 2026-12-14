@@ -1,4 +1,4 @@
-import { clearActionError, showActionAlert } from "./action-feedback.js";
+import { clearActionError, KeyConfirmations, showActionAlert } from "./action-feedback.js";
 import { setCommandIcon } from "./command-icon.js";
 import { action, type KeyAction, type KeyDownEvent, type KeyUpEvent, SingletonAction, type DidReceiveSettingsEvent, type WillAppearEvent, type WillDisappearEvent } from "@elgato/streamdeck";
 import {
@@ -15,8 +15,7 @@ import { getObsConnectionSettings, sessionStore, vdoClient } from "../services.j
 
 @action({ UUID: "ninja.vdo.streamdeck.local-control" })
 export class LocalControlAction extends SingletonAction<LocalControlSettings> {
-	private armedUntil = new Map<string, number>();
-	private armedSettings = new Map<string, string>();
+	private readonly confirmations = new KeyConfirmations(2000);
 	private momentarySequence = new Map<string, number>();
 	private momentaryPressed = new Set<string>();
 	private momentarySettings = new Map<string, { settings: LocalControlSettings; action: KeyAction<LocalControlSettings> }>();
@@ -50,10 +49,7 @@ export class LocalControlAction extends SingletonAction<LocalControlSettings> {
 	}
 
 	override async onDidReceiveSettings(ev: DidReceiveSettingsEvent<LocalControlSettings>): Promise<void> {
-		// getSettings replies also arrive here; only a real change cancels a pending confirmation.
-		if (this.armedSettings.get(ev.action.id) !== JSON.stringify(ev.payload.settings)) {
-			this.armedUntil.delete(ev.action.id);
-		}
+		this.confirmations.cancelIfChanged(ev.action.id, ev.payload.settings);
 		if (ev.action.isKey()) {
 			const held = this.momentarySettings.get(ev.action.id);
 			const next = normalizeLocalControlSettings(ev.payload.settings);
@@ -69,7 +65,7 @@ export class LocalControlAction extends SingletonAction<LocalControlSettings> {
 		if (held) {
 			await this.sendMomentary(held.action, held.settings, "up", false);
 		}
-		this.armedUntil.delete(ev.action.id);
+		this.confirmations.cancel(ev.action.id);
 	}
 
 	override async onKeyDown(ev: KeyDownEvent<LocalControlSettings>): Promise<void> {
@@ -91,15 +87,8 @@ export class LocalControlAction extends SingletonAction<LocalControlSettings> {
 			return;
 		}
 
-		if (definition.dangerous && settings.dangerousConfirm !== false && !this.isArmed(ev.action.id)) {
-			this.arm(ev.action.id, ev.payload.settings);
-			await ev.action.setState(0);
-			await ev.action.setTitle("Press\nagain");
-			setTimeout(() => {
-				if (!this.isArmed(ev.action.id)) {
-					void this.render(ev.action, settings);
-				}
-			}, 2100);
+		if (definition.dangerous && settings.dangerousConfirm !== false && !this.confirmations.consume(ev)) {
+			await this.confirmations.arm(ev, () => this.render(ev.action, settings));
 			return;
 		}
 
@@ -115,7 +104,6 @@ export class LocalControlAction extends SingletonAction<LocalControlSettings> {
 			await showActionAlert(ev.action, "command", error);
 		}
 
-		this.armedUntil.delete(ev.action.id);
 		await this.render(ev.action, settings);
 	}
 
@@ -140,7 +128,7 @@ export class LocalControlAction extends SingletonAction<LocalControlSettings> {
 
 	private async render(actionContext: KeyAction<LocalControlSettings>, rawSettings?: LocalControlSettings): Promise<void> {
 		// State polls redraw visible keys; keep the confirmation prompt while armed.
-		if (this.isArmed(actionContext.id)) {
+		if (this.confirmations.isArmed(actionContext.id)) {
 			await actionContext.setTitle("Press\nagain");
 			return;
 		}
@@ -306,11 +294,6 @@ export class LocalControlAction extends SingletonAction<LocalControlSettings> {
 		return !!trackField && sessionStore.getLocalBoolean(trackField) === false;
 	}
 
-	private arm(actionId: string, settings: LocalControlSettings): void {
-		this.armedUntil.set(actionId, Date.now() + 2000);
-		this.armedSettings.set(actionId, JSON.stringify(settings));
-	}
-
 	private nextMomentarySequence(actionId: string): number {
 		const sequence = (this.momentarySequence.get(actionId) || 0) + 1;
 		this.momentarySequence.set(actionId, sequence);
@@ -319,14 +302,5 @@ export class LocalControlAction extends SingletonAction<LocalControlSettings> {
 
 	private isCurrentMomentarySequence(actionId: string, sequence: number): boolean {
 		return this.momentarySequence.get(actionId) === sequence;
-	}
-
-	private isArmed(actionId: string): boolean {
-		const until = this.armedUntil.get(actionId) || 0;
-		if (until > Date.now()) {
-			return true;
-		}
-		this.armedUntil.delete(actionId);
-		return false;
 	}
 }

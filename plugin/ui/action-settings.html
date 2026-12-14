@@ -330,6 +330,10 @@
       grid-template-columns: repeat(4, 1fr);
     }
 
+    .button-row + input {
+      margin-top: 8px;
+    }
+
     .hint {
       margin-top: 6px;
       color: var(--text-muted);
@@ -1110,6 +1114,15 @@
 
   <script>
     const DEFAULT_BASE_URL = "https://vdo.ninja";
+    const streamFields = [
+      ["selectStreamId", "manualSelectStreamId"],
+      ["guestStreamId", "manualGuestStreamId"],
+      ["sceneStreamId", "manualSceneStreamId"],
+      ["mixerStreamId", "manualMixerStreamId"],
+      ["ptzStreamId", "manualPtzStreamId"],
+      ["ptzDialStreamId", "manualPtzDialStreamId"],
+      ["valueDialStreamId", "manualValueDialStreamId"]
+    ];
     let websocket = null;
     let propertyInspectorContext = null;
     let actionContext = null;
@@ -1240,7 +1253,7 @@
         byId("selectTargetMode").value = actionSettings.targetMode || "slot";
         byId("selectTitle").value = actionSettings.title || "";
         if ((actionSettings.targetMode || "slot") === "streamId") {
-          byId("selectStreamId").value = actionSettings.target || "";
+          renderStreamSelect(byId("selectStreamId"), actionSettings.target || "");
           byId("manualSelectStreamId").value = actionSettings.target || "";
         } else {
           byId("selectSlot").value = actionSettings.target || "1";
@@ -1255,7 +1268,7 @@
         byId("guestTitle").value = actionSettings.title || "";
         byId("guestDangerousConfirm").checked = actionSettings.dangerousConfirm !== false;
         if ((actionSettings.targetMode || "slot") === "streamId") {
-          byId("guestStreamId").value = actionSettings.target || "";
+          renderStreamSelect(byId("guestStreamId"), actionSettings.target || "");
           byId("manualGuestStreamId").value = actionSettings.target || "";
         } else {
           byId("guestSlot").value = actionSettings.target || "1";
@@ -1268,7 +1281,7 @@
         byId("sceneMode").value = actionSettings.mode || "toggle";
         byId("sceneTitle").value = actionSettings.title || "";
         if ((actionSettings.targetMode || "slot") === "streamId") {
-          byId("sceneStreamId").value = actionSettings.target || "";
+          renderStreamSelect(byId("sceneStreamId"), actionSettings.target || "");
           byId("manualSceneStreamId").value = actionSettings.target || "";
         } else {
           byId("sceneSlot").value = actionSettings.target || "1";
@@ -1292,7 +1305,7 @@
         byId("mixerTitle").value = actionSettings.title || "";
         byId("mixerDangerousConfirm").checked = actionSettings.dangerousConfirm !== false;
         if ((actionSettings.targetMode || "slot") === "streamId") {
-          byId("mixerStreamId").value = actionSettings.target || "";
+          renderStreamSelect(byId("mixerStreamId"), actionSettings.target || "");
           byId("manualMixerStreamId").value = actionSettings.target || "";
         } else {
           byId("mixerGuestSlot").value = actionSettings.target || "1";
@@ -1309,7 +1322,7 @@
         byId("ptzDisableAutofocus").checked = actionSettings.disableAutofocus === true;
         byId("ptzTitle").value = actionSettings.title || "";
         if ((actionSettings.targetMode || "slot") === "streamId") {
-          byId("ptzStreamId").value = actionSettings.target || "";
+          renderStreamSelect(byId("ptzStreamId"), actionSettings.target || "");
           byId("manualPtzStreamId").value = actionSettings.target || "";
         } else {
           byId("ptzSlot").value = actionSettings.target || "1";
@@ -1328,7 +1341,7 @@
         byId("ptzDialPushAction").value = actionSettings.pushAction || "none";
         byId("ptzDialTitle").value = actionSettings.title || "";
         if ((actionSettings.targetMode || "slot") === "streamId") {
-          byId("ptzDialStreamId").value = actionSettings.target || "";
+          renderStreamSelect(byId("ptzDialStreamId"), actionSettings.target || "");
           byId("manualPtzDialStreamId").value = actionSettings.target || "";
         } else {
           byId("ptzDialSlot").value = actionSettings.target || "1";
@@ -1353,7 +1366,7 @@
         byId("valueDialPushAction").value = actionSettings.pushAction || "reset";
         byId("valueDialTitle").value = actionSettings.title || "";
         if ((actionSettings.targetMode || "slot") === "streamId") {
-          byId("valueDialStreamId").value = actionSettings.target || "";
+          renderStreamSelect(byId("valueDialStreamId"), actionSettings.target || "");
           byId("manualValueDialStreamId").value = actionSettings.target || "";
         } else {
           byId("valueDialSlot").value = actionSettings.target || "1";
@@ -1400,8 +1413,6 @@
         "selectMode",
         "selectTargetMode",
         "selectSlot",
-        "selectStreamId",
-        "manualSelectStreamId",
         "selectTitle"
       ].forEach(id => {
         byId(id).oninput = saveAction;
@@ -1412,8 +1423,6 @@
         "guestCommand",
         "guestTargetMode",
         "guestSlot",
-        "guestStreamId",
-        "manualGuestStreamId",
         "guestBehavior",
         "guestValue",
         "guestTitle",
@@ -1426,8 +1435,6 @@
       [
         "sceneTargetMode",
         "sceneSlot",
-        "sceneStreamId",
-        "manualSceneStreamId",
         "sceneName",
         "sceneMode",
         "sceneTitle"
@@ -1451,8 +1458,6 @@
         "mixerLayout",
         "mixerTargetMode",
         "mixerGuestSlot",
-        "mixerStreamId",
-        "manualMixerStreamId",
         "mixerDestinationSlot",
         "mixerMuteBehavior",
         "mixerTransferRoom",
@@ -1467,8 +1472,6 @@
         "ptzScope",
         "ptzTargetMode",
         "ptzSlot",
-        "ptzStreamId",
-        "manualPtzStreamId",
         "ptzControl",
         "ptzMode",
         "ptzDirection",
@@ -1484,8 +1487,6 @@
         "ptzDialScope",
         "ptzDialTargetMode",
         "ptzDialSlot",
-        "ptzDialStreamId",
-        "manualPtzDialStreamId",
         "ptzDialControl",
         "ptzDialStep",
         "ptzDialInterval",
@@ -1503,8 +1504,6 @@
         "valueDialScope",
         "valueDialTargetMode",
         "valueDialSlot",
-        "valueDialStreamId",
-        "manualValueDialStreamId",
         "valueDialControl",
         "valueDialBufferApply",
         "valueDialValue",
@@ -1639,26 +1638,22 @@
         }
       };
 
-      // A saved manual ID would otherwise silently win over a new dropdown pick.
-      [
-        ["selectStreamId", "manualSelectStreamId"],
-        ["guestStreamId", "manualGuestStreamId"],
-        ["sceneStreamId", "manualSceneStreamId"],
-        ["mixerStreamId", "manualMixerStreamId"],
-        ["ptzStreamId", "manualPtzStreamId"],
-        ["ptzDialStreamId", "manualPtzDialStreamId"],
-        ["valueDialStreamId", "manualValueDialStreamId"]
-      ].forEach(function(pair) {
+      // The dropdown always holds the target we save, including offline IDs.
+      streamFields.forEach(function(pair) {
         const select = byId(pair[0]);
         const manual = byId(pair[1]);
         const useDropdownValue = function() {
-          if (select.value) {
-            manual.value = "";
-          }
+          manual.value = "";
+          saveAction();
+        };
+        const useManualValue = function() {
+          renderStreamSelect(select, manual.value.trim());
           saveAction();
         };
         select.oninput = useDropdownValue;
         select.onchange = useDropdownValue;
+        manual.oninput = useManualValue;
+        manual.onchange = useManualValue;
       });
     }
 
@@ -1733,21 +1728,19 @@
         renderLocalSettings();
       } else if (actionUuid === "ninja.vdo.streamdeck.select-guest") {
         const targetMode = byId("selectTargetMode").value;
-        const manualStream = byId("manualSelectStreamId").value.trim();
         actionSettings = {
           mode: byId("selectMode").value,
           targetMode,
-          target: targetMode === "slot" ? byId("selectSlot").value.trim() || "1" : targetMode === "streamId" ? manualStream || byId("selectStreamId").value : "",
+          target: targetMode === "slot" ? byId("selectSlot").value.trim() || "1" : targetMode === "streamId" ? byId("selectStreamId").value : "",
           title: byId("selectTitle").value
         };
         renderSelectGuestSettings();
       } else if (actionUuid === "ninja.vdo.streamdeck.guest-command") {
         const targetMode = byId("guestTargetMode").value;
-        const manualStream = byId("manualGuestStreamId").value.trim();
         actionSettings = {
           command: byId("guestCommand").value,
           targetMode,
-          target: targetMode === "slot" ? byId("guestSlot").value.trim() || "1" : targetMode === "streamId" ? manualStream || byId("guestStreamId").value : "",
+          target: targetMode === "slot" ? byId("guestSlot").value.trim() || "1" : targetMode === "streamId" ? byId("guestStreamId").value : "",
           behavior: byId("guestBehavior").value,
           value: byId("guestValue").value.trim(),
           title: byId("guestTitle").value,
@@ -1756,10 +1749,9 @@
         renderGuestSettings();
       } else if (actionUuid === "ninja.vdo.streamdeck.guest-scene") {
         const targetMode = byId("sceneTargetMode").value;
-        const manualStream = byId("manualSceneStreamId").value.trim();
         actionSettings = {
           targetMode,
-          target: targetMode === "slot" ? byId("sceneSlot").value.trim() || "1" : targetMode === "streamId" ? manualStream || byId("sceneStreamId").value : "",
+          target: targetMode === "slot" ? byId("sceneSlot").value.trim() || "1" : targetMode === "streamId" ? byId("sceneStreamId").value : "",
           scene: byId("sceneName").value.trim() || "1",
           mode: byId("sceneMode").value,
           title: byId("sceneTitle").value
@@ -1776,11 +1768,10 @@
       } else if (actionUuid === "ninja.vdo.streamdeck.mixer-control") {
         const command = byId("mixerCommand").value;
         const targetMode = byId("mixerTargetMode").value;
-        const manualStream = byId("manualMixerStreamId").value.trim();
         actionSettings = {
           command,
           targetMode,
-          target: targetMode === "slot" ? byId("mixerGuestSlot").value.trim() || "1" : targetMode === "streamId" ? manualStream || byId("mixerStreamId").value : "",
+          target: targetMode === "slot" ? byId("mixerGuestSlot").value.trim() || "1" : targetMode === "streamId" ? byId("mixerStreamId").value : "",
           layout: byId("mixerLayout").value.trim() || "0",
           slot: byId("mixerDestinationSlot").value.trim() || "1",
           muteBehavior: byId("mixerMuteBehavior").value,
@@ -1791,7 +1782,6 @@
         renderMixerSettings();
       } else if (actionUuid === "ninja.vdo.streamdeck.ptz-key") {
         const targetMode = byId("ptzTargetMode").value;
-        const manualStream = byId("manualPtzStreamId").value.trim();
         const scope = byId("ptzScope").value;
         const previousControl = actionSettings.control || "zoom";
         let control = byId("ptzControl").value;
@@ -1805,7 +1795,7 @@
         actionSettings = {
           scope,
           targetMode,
-          target: targetMode === "slot" ? byId("ptzSlot").value.trim() || "1" : targetMode === "streamId" ? manualStream || byId("ptzStreamId").value : "",
+          target: targetMode === "slot" ? byId("ptzSlot").value.trim() || "1" : targetMode === "streamId" ? byId("ptzStreamId").value : "",
           control,
           mode: byId("ptzMode").value,
           direction: byId("ptzDirection").value,
@@ -1816,7 +1806,6 @@
         renderPtzKeySettings();
       } else if (actionUuid === "ninja.vdo.streamdeck.ptz-dial") {
         const targetMode = byId("ptzDialTargetMode").value;
-        const manualStream = byId("manualPtzDialStreamId").value.trim();
         const scope = byId("ptzDialScope").value;
         let control = byId("ptzDialControl").value;
         let pushAction = byId("ptzDialPushAction").value;
@@ -1831,7 +1820,7 @@
         actionSettings = {
           scope,
           targetMode,
-          target: targetMode === "slot" ? byId("ptzDialSlot").value.trim() || "1" : targetMode === "streamId" ? manualStream || byId("ptzDialStreamId").value : "",
+          target: targetMode === "slot" ? byId("ptzDialSlot").value.trim() || "1" : targetMode === "streamId" ? byId("ptzDialStreamId").value : "",
           control,
           step: byId("ptzDialStep").value.trim(),
           intervalMs: numberValue("ptzDialInterval", 80),
@@ -1845,7 +1834,6 @@
       } else if (actionUuid === "ninja.vdo.streamdeck.value-dial") {
         const scope = byId("valueDialScope").value;
         const targetMode = byId("valueDialTargetMode").value;
-        const manualStream = byId("manualValueDialStreamId").value.trim();
         const previousControl = actionSettings.control || "volume";
         const previousScope = actionSettings.scope === "guest" ? "guest" : "local";
         let control = byId("valueDialControl").value;
@@ -1864,7 +1852,7 @@
         actionSettings = {
           scope,
           targetMode,
-          target: targetMode === "slot" ? byId("valueDialSlot").value.trim() || "1" : targetMode === "streamId" ? manualStream || byId("valueDialStreamId").value : "",
+          target: targetMode === "slot" ? byId("valueDialSlot").value.trim() || "1" : targetMode === "streamId" ? byId("valueDialStreamId").value : "",
           control,
           bufferApply: byId("valueDialBufferApply").value,
           value: byId("valueDialValue").value.trim(),
@@ -2118,18 +2106,11 @@
     }
 
     function renderTargetChoices() {
-      renderStreamSelect(byId("selectStreamId"), actionUuid === "ninja.vdo.streamdeck.select-guest" ? actionSettings.target || "" : "");
-      renderStreamSelect(byId("guestStreamId"), actionUuid === "ninja.vdo.streamdeck.guest-command" ? actionSettings.target || "" : "");
-      renderStreamSelect(byId("sceneStreamId"), actionUuid === "ninja.vdo.streamdeck.guest-scene" ? actionSettings.target || "" : "");
-      renderStreamSelect(byId("mixerStreamId"), actionUuid === "ninja.vdo.streamdeck.mixer-control" ? actionSettings.target || "" : "");
-      renderStreamSelect(byId("ptzStreamId"), actionUuid === "ninja.vdo.streamdeck.ptz-key" ? actionSettings.target || "" : "");
-      renderStreamSelect(byId("ptzDialStreamId"), actionUuid === "ninja.vdo.streamdeck.ptz-dial" ? actionSettings.target || "" : "");
-      renderStreamSelect(byId("valueDialStreamId"), actionUuid === "ninja.vdo.streamdeck.value-dial" ? actionSettings.target || "" : "");
+      streamFields.forEach(pair => renderStreamSelect(byId(pair[0])));
       renderSelectedTargetText();
     }
 
-    function renderStreamSelect(select, currentValue) {
-      const current = select.value || currentValue || "";
+    function renderStreamSelect(select, current = select.value) {
       select.textContent = "";
       const empty = document.createElement("option");
       empty.value = "";
@@ -2155,8 +2136,8 @@
           saved.textContent = "Saved target - " + current + " (not detected)";
           select.appendChild(saved);
         }
-        select.value = current;
       }
+      select.value = current;
     }
 
     function renderSceneChoices() {

@@ -276,6 +276,52 @@ describe("property inspector contract", () => {
 		expect(harness.elements.get("actionErrorBox")!.classList.contains("hidden")).toBe(true);
 	});
 
+	it.each([
+		["select-guest", "select", "Select"],
+		["guest-command", "guest", "Guest"],
+		["guest-scene", "scene", "Scene"],
+		["mixer-control", "mixer", "Mixer"],
+		["ptz-key", "ptz", "Ptz"],
+		["ptz-dial", "ptzDial", "PtzDial"],
+		["value-dial", "valueDial", "ValueDial"]
+	])("keeps the displayed stream and saved target in sync for %s", (action, prefix, name) => {
+		const harness = createInspectorHarness({
+			action, settings: { scope: "guest", command: action === "mixer-control" ? "setGuestSlot" : "mic", targetMode: "slot", target: "2" }
+		});
+		harness.connect();
+		harness.socket.onopen();
+		const refresh = () => harness.socket.onmessage({ data: JSON.stringify({
+			event: "sendToPropertyInspector",
+			payload: { type: "targetChoices", streams: [{ streamID: "amy" }, { streamID: "ben" }] }
+		}) });
+		const mode = harness.elements.get(prefix + "TargetMode")!;
+		const select = harness.elements.get(prefix + "StreamId")!;
+		const manual = harness.elements.get("manual" + name + "StreamId")!;
+		const check = (target: string) => {
+			const saved = JSON.parse(harness.socket.sent.at(-1)!);
+			expect(saved.event).toBe("setSettings");
+			expect(saved.payload.target).toBe(target);
+			expect(select.value).toBe(target);
+		};
+		refresh();
+		mode.value = "streamId";
+		mode.onchange?.();
+		check("");
+		select.value = "amy";
+		select.onchange?.();
+		check("amy");
+		for (const id of ["ben", "offline", "", "2"]) {
+			manual.value = id;
+			manual.oninput?.();
+			check(id);
+			refresh();
+			check(id);
+		}
+		select.value = "ben";
+		select.onchange?.();
+		check("ben");
+	});
+
 	it("names the selected guest and updates the hint when its target mode changes", () => {
 		const harness = createInspectorHarness({ action: "guest-command", settings: { targetMode: "selected" } });
 		harness.connect();

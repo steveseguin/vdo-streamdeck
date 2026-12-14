@@ -1,4 +1,4 @@
-import { clearActionError, showActionAlert } from "./action-feedback.js";
+import { clearActionError, KeyConfirmations, showActionAlert } from "./action-feedback.js";
 import { setCommandIcon, MIXER_ICONS } from "./command-icon.js";
 import { action, type KeyAction, type KeyDownEvent, SingletonAction, type DidReceiveSettingsEvent, type WillAppearEvent, type WillDisappearEvent } from "@elgato/streamdeck";
 import { buildMixerControlPayloads } from "../api/command-registry.js";
@@ -9,8 +9,7 @@ import { resolveGuestTargetChoice, resolveGuestTargetValue } from "./guest-targe
 
 @action({ UUID: "ninja.vdo.streamdeck.mixer-control" })
 export class MixerControlAction extends SingletonAction<MixerControlSettings> {
-	private armedUntil = new Map<string, number>();
-	private armedSettings = new Map<string, string>();
+	private readonly confirmations = new KeyConfirmations(2500);
 
 	constructor() {
 		super();
@@ -29,32 +28,22 @@ export class MixerControlAction extends SingletonAction<MixerControlSettings> {
 	}
 
 	override async onDidReceiveSettings(ev: DidReceiveSettingsEvent<MixerControlSettings>): Promise<void> {
-		// getSettings replies also arrive here; only a real change cancels a pending confirmation.
-		if (this.armedSettings.get(ev.action.id) !== JSON.stringify(ev.payload.settings)) {
-			this.armedUntil.delete(ev.action.id);
-		}
+		this.confirmations.cancelIfChanged(ev.action.id, ev.payload.settings);
 		if (ev.action.isKey()) {
 			await this.render(ev.action, ev.payload.settings);
 		}
 	}
 
 	override async onWillDisappear(ev: WillDisappearEvent<MixerControlSettings>): Promise<void> {
-		this.armedUntil.delete(ev.action.id);
+		this.confirmations.cancel(ev.action.id);
 	}
 
 	override async onKeyDown(ev: KeyDownEvent<MixerControlSettings>): Promise<void> {
 		const settings = normalizeMixerControlSettings(ev.payload.settings);
 		const command = settings.command || "layout";
 
-		if (command === "transferAllGuests" && settings.dangerousConfirm !== false && !this.isArmed(ev.action.id)) {
-			this.arm(ev.action.id, ev.payload.settings);
-			await ev.action.setState(0);
-			await ev.action.setTitle("Press\nagain");
-			setTimeout(() => {
-				if (!this.isArmed(ev.action.id)) {
-					void this.render(ev.action, settings);
-				}
-			}, 2600);
+		if (command === "transferAllGuests" && settings.dangerousConfirm !== false && !this.confirmations.consume(ev)) {
+			await this.confirmations.arm(ev, () => this.render(ev.action, settings));
 			return;
 		}
 
@@ -78,7 +67,6 @@ export class MixerControlAction extends SingletonAction<MixerControlSettings> {
 			await showActionAlert(ev.action, "command", error);
 		}
 
-		this.armedUntil.delete(ev.action.id);
 		await this.render(ev.action, settings);
 	}
 
@@ -93,7 +81,7 @@ export class MixerControlAction extends SingletonAction<MixerControlSettings> {
 
 	private async render(actionContext: KeyAction<MixerControlSettings>, rawSettings?: MixerControlSettings): Promise<void> {
 		// State polls redraw visible keys; keep the confirmation prompt while armed.
-		if (this.isArmed(actionContext.id)) {
+		if (this.confirmations.isArmed(actionContext.id)) {
 			await actionContext.setTitle("Press\nagain");
 			return;
 		}
@@ -113,20 +101,6 @@ export class MixerControlAction extends SingletonAction<MixerControlSettings> {
 
 		await actionContext.setState(active ? 1 : 0);
 		await actionContext.setTitle(title);
-	}
-
-	private arm(actionId: string, settings: MixerControlSettings): void {
-		this.armedUntil.set(actionId, Date.now() + 2500);
-		this.armedSettings.set(actionId, JSON.stringify(settings));
-	}
-
-	private isArmed(actionId: string): boolean {
-		const until = this.armedUntil.get(actionId) || 0;
-		if (until > Date.now()) {
-			return true;
-		}
-		this.armedUntil.delete(actionId);
-		return false;
 	}
 }
 

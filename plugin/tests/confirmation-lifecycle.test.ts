@@ -12,6 +12,54 @@ describe("dangerous-action confirmation lifecycle", () => {
 		["guest", GuestCommandAction, { command: "hangup", target: "1" }],
 		["mixer", MixerControlAction, { command: "transferAllGuests", transferRoom: "test-room" }]
 	] as const) {
+		it(`${name} consumes a confirmation before waiting for the command`, async () => {
+			vi.spyOn(sessionStore, "getStreamChoices").mockReturnValue([{ streamID: "test-guest", label: "Test Guest", position: 1 }]);
+			let finish!: () => void;
+			const pending = new Promise<{ result: boolean }>(resolve => { finish = () => resolve({ result: true }); });
+			const send = vi.spyOn(vdoClient, "sendCommand").mockReturnValue(pending);
+			const handler = new Action();
+			const action = { id: "slow", isKey: () => true, setImage: vi.fn(), setTitle: vi.fn(), setState: vi.fn(), showOk: vi.fn(), showAlert: vi.fn() };
+			const event = { action, payload: { settings } } as never;
+			await handler.onKeyDown(event);
+			const confirmed = handler.onKeyDown(event);
+			const third = handler.onKeyDown(event);
+			finish();
+			await Promise.all([confirmed, third]);
+			expect(send).toHaveBeenCalledOnce();
+			expect(action.setTitle).toHaveBeenLastCalledWith("Press\nagain");
+			await handler.onKeyDown(event);
+			expect(send).toHaveBeenCalledTimes(2);
+		});
+
+		it(`${name} expiration cannot repaint an edited key`, async () => {
+			const handler = new Action();
+			const action = { id: "edited", isKey: () => true, setImage: vi.fn(), setTitle: vi.fn(), setState: vi.fn() };
+			await handler.onKeyDown({ action, payload: { settings } } as never);
+			await handler.onDidReceiveSettings({ action, payload: { settings: { ...settings, title: "Changed" } } } as never);
+			expect(action.setTitle).toHaveBeenLastCalledWith("Changed");
+			await vi.advanceTimersByTimeAsync(3000);
+			expect(action.setTitle).toHaveBeenLastCalledWith("Changed");
+		});
+
+		it(`${name} keeps the confirmation window when identical settings arrive in a different order`, async () => {
+			vi.spyOn(sessionStore, "getStreamChoices").mockReturnValue([{ streamID: "test-guest", label: "Test Guest", position: 1 }]);
+			const send = vi.spyOn(vdoClient, "sendCommand").mockResolvedValue({ result: true });
+			const handler = new Action();
+			const action = { id: "timed", isKey: () => true, setImage: vi.fn(), setTitle: vi.fn(), setState: vi.fn(), showOk: vi.fn() };
+			const first = { action, payload: { settings: { ...settings, title: "Original" } } } as never;
+			const reordered = { action, payload: { settings: { title: "Original", ...settings } } } as never;
+			await handler.onKeyDown(first);
+			await handler.onDidReceiveSettings(reordered);
+			await vi.advanceTimersByTimeAsync(name === "mixer" ? 2499 : 1999);
+			await handler.onKeyDown(reordered);
+			expect(send).toHaveBeenCalledOnce();
+			await handler.onKeyDown(first);
+			await vi.advanceTimersByTimeAsync(3000);
+			expect(action.setTitle).toHaveBeenLastCalledWith("Original");
+			await handler.onKeyDown(first);
+			expect(send).toHaveBeenCalledOnce();
+		});
+
 		for (const transition of ["unchanged", "echo", "settings", "disappear"]) {
 			it(`${name} confirmation handles ${transition}`, async () => {
 				const send = vi.spyOn(vdoClient, "sendCommand").mockResolvedValue({ result: true });
