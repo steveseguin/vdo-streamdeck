@@ -7,6 +7,7 @@ import type {
 	PtzDialSettings,
 	PtzKeySettings,
 	StreamChoice,
+	StudioSettings,
 	ValueDialSettings,
 	VdoCommandPayload
 } from "./types.js";
@@ -38,7 +39,7 @@ export type GuestCommandDefinition = {
 	defaultValue?: JsonValue;
 	dangerous?: boolean;
 	pressOnly?: boolean;
-	stateField?: "muted" | "videoMuted" | "speakerMuted" | "directorMuted" | "directorVideoHide";
+	stateField?: "muted" | "videoMuted" | "speakerMuted" | "directorMuted" | "directorVideoHide" | "studioStage" | "studioSpotlight";
 	invertState?: boolean;
 	awaitCallback?: boolean;
 	falseMeansFailure?: boolean;
@@ -185,6 +186,26 @@ export const GUEST_COMMANDS: Record<string, GuestCommandDefinition> = {
 		action: "activateQueuedGuest",
 		valueKind: "none",
 		pressOnly: true,
+		falseMeansFailure: true
+	},
+	studioStage: {
+		id: "studioStage",
+		icon: "layout",
+		label: "Studio Stage",
+		keyLabel: "Stage",
+		action: "studioStage",
+		valueKind: "toggle",
+		stateField: "studioStage",
+		falseMeansFailure: true
+	},
+	studioSpotlight: {
+		id: "studioSpotlight",
+		icon: "studio-spotlight",
+		label: "Studio Spotlight",
+		keyLabel: "Spotlight",
+		action: "studioSpotlight",
+		valueKind: "none",
+		stateField: "studioSpotlight",
 		falseMeansFailure: true
 	},
 	hangup: {
@@ -465,6 +486,36 @@ export function buildPtzDialPushPayloads(settings: PtzDialSettings, target?: Jso
 		);
 	}
 	return [];
+}
+
+export const STUDIO_PRESETS: Record<string, { label: string; icon: string }> = {
+	auto: { label: "Auto", icon: "studio-auto" },
+	solo: { label: "Solo", icon: "solo" },
+	duo: { label: "Side by Side", icon: "studio-duo" },
+	pip: { label: "Picture", icon: "studio-pip" },
+	screen: { label: "Screen", icon: "display" },
+	spotlight: { label: "Spotlight", icon: "studio-spotlight" },
+	grid: { label: "Grid", icon: "layout" },
+	nine: { label: "9 Grid", icon: "studio-nine" },
+	rows: { label: "Rows", icon: "studio-rows" },
+	vertical: { label: "Vertical", icon: "studio-vertical" }
+};
+
+export function buildStudioPayload(settings: StudioSettings): VdoCommandPayload {
+	if (settings.command === "preset") {
+		if (!settings.preset || !Object.hasOwn(STUDIO_PRESETS, settings.preset)) {
+			throw new Error("Choose a Studio preset");
+		}
+		return { action: "studioPreset", value: settings.preset };
+	}
+	if (settings.command === "next" || settings.command === "previous" || settings.command === "update") {
+		return { action: "studioScene", value: settings.command };
+	}
+	const scene = settings.scene ?? "1";
+	if (!/^[1-9]\d*$/.test(scene) || !Number.isSafeInteger(Number(scene))) {
+		throw new Error("Invalid Studio scene");
+	}
+	return { action: "studioScene", value: Number(scene) };
 }
 
 export function buildMixerControlPayloads(

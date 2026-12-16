@@ -2,6 +2,62 @@ import { describe, expect, it } from "vitest";
 import { SessionStore } from "./session-store.js";
 
 describe("SessionStore", () => {
+	it("reads Live Studio scenes only from the current local page and clears them on reconnect", () => {
+		const store = new SessionStore();
+		const studio = { active: 1, scenes: ["Intro", "Interview"], auto: true };
+		const local = { localStream: true, director: true, studio };
+		store.setConnectionState("connected");
+		store.applyCallback({ action: "getDetails", result: { local, guest: { studio } } });
+		expect(store.getStudio()).toEqual(studio);
+		store.applyUpdate({ action: "studio", streamID: "guest", value: { ...studio, active: 2 } });
+		expect(store.getStudio()?.active).toBe(1);
+		store.applyUpdate({ action: "studio", streamID: "local", value: { ...studio, active: 2, auto: false } });
+		expect(store.getStudio()).toMatchObject({ active: 2, auto: false });
+		store.applyUpdate({ action: "details", value: { local: { muted: true } } });
+		expect(store.getStudio()?.active).toBe(2);
+		store.setConnectionState("connecting");
+		store.setConnectionState("connected");
+		expect(store.getStudio()).toBeUndefined();
+		store.applyCallback({ action: "getDetails", result: { local } });
+		expect(store.getStudio()).toEqual(studio);
+		store.applyCallback({ action: "getDetails", result: { local: { localStream: true, director: true } } });
+		expect(store.getStudio()).toBeUndefined();
+	});
+
+	it("keeps newer Studio feedback without losing other fields in a delayed reply", () => {
+		const store = new SessionStore();
+		store.setConnectionState("connected");
+		const intro = { scenes: ["Intro", "Interview"], active: 1, auto: true, revision: 10 };
+		const live = { ...intro, active: 2, auto: false, revision: 11 };
+		const local = { localStream: true, studio: intro };
+		store.applyCallback({ action: "getDetails", result: { local } });
+		store.applyUpdate({ action: "studio", value: live });
+		store.applyCallback({ action: "getDetails", result: { local: { ...local, muted: true }, guest: { label: "Alice" } } });
+		expect(store.getStudio()).toEqual(live);
+		expect(store.getLocalBoolean("muted")).toBe(true);
+		expect(store.getStreamChoices()[0].label).toBe("Alice");
+		store.applyUpdate({ action: "details", value: { local: { ...local, muted: false } } });
+		store.applyUpdate({ action: "studio", value: intro });
+		expect(store.getStudio()).toEqual(live);
+		expect(store.getLocalBoolean("muted")).toBe(false);
+		store.applyCallback({ action: "getDetails", result: { local: { ...local, studio: { ...intro, revision: 12 } } } });
+		expect(store.getStudio()?.active).toBe(1);
+		store.applyCallback({ action: "getDetails", result: { otherRoom: local } });
+		expect(store.getStudio()).toEqual(intro);
+	});
+
+	it("ignores incomplete Live Studio snapshots", () => {
+		const store = new SessionStore();
+		store.setConnectionState("connected");
+		for (const studio of [
+			{}, { active: 1, scenes: ["A"] }, { active: 0, scenes: ["A"], auto: false },
+			{ active: 2, scenes: ["A"], auto: false }, { active: 1, scenes: [null], auto: false }, { active: 1, scenes: [" "], auto: true }
+		]) {
+			store.applyCallback({ action: "getDetails", result: { local: { localStream: true, studio } } });
+			expect(store.getStudio()).toBeUndefined();
+		}
+	});
+
 	it("normalizes getDetails callbacks and local state", () => {
 		const store = new SessionStore();
 		store.applyCallback({

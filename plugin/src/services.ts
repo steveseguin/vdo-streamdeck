@@ -8,8 +8,8 @@ import { SelectedTargetStore } from "./state/selected-target-store.js";
 import { SessionStore } from "./state/session-store.js";
 import { sendActionError } from "./actions/action-feedback.js";
 
-export const vdoClient = new VdoClient();
 export const sessionStore = new SessionStore();
+export const vdoClient = new VdoClient(() => sessionStore.getStudio());
 export const selectedTargetStore = new SelectedTargetStore();
 
 const DETAILS_REFRESH_UPDATES = new Set(["details", "newViewConnection", "endViewConnection", "streamAdded", "seeding"]);
@@ -193,6 +193,7 @@ function waitForFreshPageResponse(timeoutMs: number): Promise<boolean> {
 async function sendInspectorStatus(type: "status" | "refresh" | "connectionTestResult", ok = isVdoConnected(), message?: string): Promise<void> {
 	const state = vdoClient.connectionState;
 	const capabilities = getInspectorCapabilities();
+	if (ok && capabilities.studio) message = "Live Studio answered.";
 	// A manual test can fail while still connected. Let the next page reply clear that warning.
 	const status = JSON.stringify([state, ok, capabilities]);
 	if (type === "refresh" && status === lastInspectorStatus) return;
@@ -251,6 +252,7 @@ function getInspectorCapabilities(): JsonObject {
 	const local = sessionStore.getLocalStream();
 	return {
 		director: local?.director === true,
+		studio: sessionStore.getStudio(),
 		slotmodeKnown: typeof local?.slotmode !== "undefined",
 		slotmode: typeof local?.slotmode === "number" ? local.slotmode : local?.slotmode === true,
 		ptzKnown: typeof local?.ptz !== "undefined",
@@ -305,6 +307,8 @@ function startDetailsPolling(settings: GlobalSettings): void {
 		if (pollInFlight) {
 			return;
 		}
+		// The relay socket stays open after Studio closes. Don't keep the last scene lit.
+		if (sessionStore.getStudio()) vdoClient.checkWebSocketPageTimeout();
 		pollInFlight = true;
 		refreshState(true)
 			.catch(() => undefined)

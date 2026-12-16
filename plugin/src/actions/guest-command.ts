@@ -60,8 +60,17 @@ export class GuestCommandAction extends SingletonAction<GuestCommandSettings> {
 		}
 
 		try {
-			const payload = buildGuestCommandPayload(settings, target);
+			const studioCommand = definition.id === "studioStage" || definition.id === "studioSpotlight";
+			let destination = target;
+			if (studioCommand) {
+				if (!Array.isArray(sessionStore.getStudio()?.stage)) throw new Error("Studio unavailable");
+				// Address the guest shown on the key even if guest positions change in transit.
+				if (!choice?.UUID || choice.held) throw new Error("Studio command rejected");
+				destination = choice.UUID;
+			}
+			const payload = buildGuestCommandPayload(settings, destination);
 			const callback = await vdoClient.sendCommand(payload, { awaitCallback: definition.awaitCallback !== false });
+			if (studioCommand && (callback.error || callback.result === false)) throw new Error("Studio command rejected");
 			if (definition.falseMeansFailure && callback.result === false) {
 				throw new Error(`${definition.label} was rejected by VDO.Ninja`);
 			}
@@ -126,6 +135,12 @@ export class GuestCommandAction extends SingletonAction<GuestCommandSettings> {
 		}
 		if (commandId === "activateQueuedGuest") {
 			return isTruthyMapValue(stream.others?.["remove-queue"]);
+		}
+		if (commandId === "studioStage" || commandId === "studioSpotlight") {
+			const studio = sessionStore.getStudio();
+			if (!studio || !Array.isArray(studio.stage)) return undefined;
+			if (commandId === "studioStage") return studio.stage.includes(stream.streamID);
+			return studio.preset === "spotlight" && studio.stage[0] === stream.streamID;
 		}
 		return undefined;
 	}

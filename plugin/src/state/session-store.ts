@@ -1,5 +1,5 @@
 import type { JsonObject } from "@elgato/utils";
-import type { ConnectionStateName, GuestListEntry, StreamChoice, StreamState, VdoCallback, VdoUpdate } from "../api/types.js";
+import type { ConnectionStateName, GuestListEntry, StreamChoice, StreamState, StudioState, VdoCallback, VdoUpdate } from "../api/types.js";
 
 type Listener = () => void;
 type DetailsMode = "replace" | "merge";
@@ -20,6 +20,8 @@ export class SessionStore {
 
 	setConnectionState(state: ConnectionStateName): void {
 		this.connectionState = state;
+		const local = this.getLocalStream();
+		if (state !== "connected" && local?.studio) delete local.studio;
 		this.emit();
 	}
 
@@ -37,6 +39,13 @@ export class SessionStore {
 
 	getLocalStream(): StreamState | undefined {
 		return this.localStreamId ? this.details.get(this.localStreamId) : undefined;
+	}
+
+	getStudio(): StudioState | undefined {
+		const studio = this.getLocalStream()?.studio;
+		if (this.connectionState !== "connected" || !studio || !Array.isArray(studio.scenes)) return;
+		if (!Number.isInteger(studio.active) || studio.active < 1 || studio.active > studio.scenes.length) return;
+		if (typeof studio.auto === "boolean" && studio.scenes.every(name => typeof name === "string" && name.trim())) return studio;
 	}
 
 	getLocalBoolean(field: keyof StreamState): boolean | undefined {
@@ -137,7 +146,11 @@ export class SessionStore {
 			return;
 		}
 
-		if (update.action === "muted") {
+		if (update.action === "studio" && (!update.streamID || update.streamID === this.localStreamId)) {
+			const studio = update.value as StudioState;
+			if (isOlderStudioState(studio, this.getStudio())) return;
+			this.patchLocal({ studio });
+		} else if (update.action === "muted") {
 			this.patchLocal({ muted: toBoolean(update.value) });
 		} else if (update.action === "videoMuted") {
 			this.patchLocal({ videoMuted: toBoolean(update.value) });
@@ -198,6 +211,10 @@ export class SessionStore {
 				...stream,
 				streamID: resolvedStreamId
 			};
+			if (normalized.studio && (normalized.localStream || normalized.localstream)) {
+				const previous = previousDetails.get(resolvedStreamId)?.studio;
+				if (isOlderStudioState(normalized.studio, previous)) normalized.studio = previous;
+			}
 			this.details.set(normalized.streamID, normalized);
 			if (normalized.localStream || normalized.localstream) {
 				// A separate screen tally is also marked local. Its publisher owns the controls.
@@ -296,6 +313,10 @@ function preserveUpdateOnlyState(previous: StreamState | undefined, incoming: St
 		}
 	}
 	return preserved;
+}
+
+function isOlderStudioState(next?: StudioState, previous?: StudioState): boolean {
+	return typeof next?.revision === "number" && typeof previous?.revision === "number" && next.revision < previous.revision;
 }
 
 function normalizeDirectorState(stream: StreamState): StreamState {

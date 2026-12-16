@@ -523,6 +523,7 @@
           <label for="pageType">Page to control</label>
           <select id="pageType">
             <option value="director">Director mixer room</option>
+            <option value="studio">Live Studio</option>
             <option value="push">Push camera</option>
             <option value="view">View stream</option>
             <option value="scene">Scene / clean output</option>
@@ -675,6 +676,8 @@
       <option value="group">Group</option>
       <option value="forward">Transfer</option>
       <option value="activateQueuedGuest">Activate Guest</option>
+      <option value="studioStage">Studio Stage</option>
+      <option value="studioSpotlight">Studio Spotlight</option>
       <option value="hangup">Hang Up</option>
       <option value="soloVideo">Solo Video</option>
       <option value="soloChat">Solo Talk</option>
@@ -845,6 +848,47 @@
     <label for="guestsListRow">Row template</label>
     <textarea id="guestsListRow" rows="4" spellcheck="false" placeholder="{slot} {label}"></textarea>
     <div class="hint">One row per guest. Tokens: <code>{slot}</code> <code>{label}</code> <code>{streamID}</code> Text auto-scales; long lists rotate.</div>
+  </section>
+
+  <section id="studioSettings" class="hidden">
+    <h2>Live Studio</h2>
+    <label for="studioCommand">Control</label>
+    <select id="studioCommand">
+      <option value="scene">Switch scene</option>
+      <option value="next">Next scene</option>
+      <option value="previous">Previous scene</option>
+      <option value="preset">Apply layout preset</option>
+      <option value="update">Update scene</option>
+    </select>
+    <div id="studioSceneGroup">
+      <label for="studioScene">Scene</label>
+      <select id="studioScene"></select>
+      <div class="hint">Follows the scene's position in the list.</div>
+    </div>
+    <div id="studioNumberGroup" class="hidden">
+      <label for="studioNumber">Scene number</label>
+      <input id="studioNumber" type="number" min="1" step="1" placeholder="1">
+    </div>
+    <div id="studioPresetGroup" class="hidden">
+      <label for="studioPreset">Layout preset</label>
+      <select id="studioPreset">
+        <option value="">Choose a preset</option>
+        <option value="auto">Auto</option>
+        <option value="solo">Solo</option>
+        <option value="duo">Side by Side</option>
+        <option value="pip">Picture</option>
+        <option value="screen">Screen</option>
+        <option value="spotlight">Spotlight</option>
+        <option value="grid">Grid</option>
+        <option value="nine">9 Grid</option>
+        <option value="rows">Rows</option>
+        <option value="vertical">Vertical</option>
+      </select>
+      <div class="hint">Replaces the current scene's layout.</div>
+    </div>
+    <label for="studioTitle">Title template</label>
+    <textarea id="studioTitle" rows="3" spellcheck="false" placeholder="Automatic"></textarea>
+    <div class="hint">Tokens: <code>{scene}</code> <code>{label}</code> <code>{state}</code></div>
   </section>
 
   <section id="mixerSettings" class="hidden">
@@ -1283,7 +1327,7 @@
       byId("timeout").value = globalSettings.requestTimeoutMs || 5000;
       byId("detailsPoll").value = globalSettings.detailsPollMs || 5000;
       byId("baseUrl").value = globalSettings.setupBaseUrl || DEFAULT_BASE_URL;
-      byId("pageType").value = globalSettings.setupPageType || "director";
+      byId("pageType").value = globalSettings.setupPageType || (actionUuid === "ninja.vdo.streamdeck.live-studio" && !globalSettings.apiKey ? "studio" : "director");
       byId("roomName").value = globalSettings.setupRoom || "";
       byId("streamId").value = globalSettings.setupStreamId || "";
       byId("sceneId").value = globalSettings.setupScene || "";
@@ -1324,10 +1368,16 @@
       } else {
         const state = latestStatus.state || "";
         const waiting = ["no-page", "timeout", "connecting", "missing-key"].includes(state);
-        updateStatus(latestStatus.ok === true ? "ok" : waiting ? "warn" : "error",
-          (latestStatus.message || statusMessage(state)) + transportStatusSuffix(latestStatus.transport));
+        const needsStudio = actionUuid === "ninja.vdo.streamdeck.live-studio" || byId("pageType").value === "studio";
+        if (needsStudio && latestStatus.ok && latestStatus.capabilities && !latestStatus.capabilities.studio) {
+          updateStatus("warn", "Page connected. Live Studio scene controls unavailable.");
+        } else {
+          updateStatus(latestStatus.ok === true ? "ok" : waiting ? "warn" : "error",
+            (latestStatus.message || statusMessage(state)) + transportStatusSuffix(latestStatus.transport));
+        }
       }
       renderCapabilityHint();
+      if (actionUuid === "ninja.vdo.streamdeck.live-studio") renderStudioSettings();
     }
 
     function renderAction() {
@@ -1336,6 +1386,7 @@
       byId("guestSettings").classList.toggle("hidden", actionUuid !== "ninja.vdo.streamdeck.guest-command");
       byId("guestSceneSettings").classList.toggle("hidden", actionUuid !== "ninja.vdo.streamdeck.guest-scene");
       byId("guestsListSettings").classList.toggle("hidden", actionUuid !== "ninja.vdo.streamdeck.guests-list");
+      byId("studioSettings").classList.toggle("hidden", actionUuid !== "ninja.vdo.streamdeck.live-studio");
       byId("mixerSettings").classList.toggle("hidden", actionUuid !== "ninja.vdo.streamdeck.mixer-control");
       byId("ptzKeySettings").classList.toggle("hidden", actionUuid !== "ninja.vdo.streamdeck.ptz-key");
       byId("ptzDialSettings").classList.toggle("hidden", actionUuid !== "ninja.vdo.streamdeck.ptz-dial");
@@ -1394,6 +1445,11 @@
         byId("guestsListHeader").value = actionSettings.headerTitle || "";
         byId("guestsListRow").value = actionSettings.rowTitle || "";
         renderGuestsListSettings();
+      } else if (actionUuid === "ninja.vdo.streamdeck.live-studio") {
+        byId("studioCommand").value = actionSettings.command || "scene";
+        byId("studioPreset").value = actionSettings.preset || "";
+        byId("studioTitle").value = actionSettings.title || "";
+        renderStudioSettings();
       } else if (actionUuid === "ninja.vdo.streamdeck.mixer-control") {
         byId("mixerCommand").value = actionSettings.command || "layout";
         byId("mixerLayout").value = actionSettings.layout || "0";
@@ -1550,6 +1606,11 @@
         "guestsListHeader",
         "guestsListRow"
       ].forEach(id => {
+        byId(id).oninput = saveAction;
+        byId(id).onchange = saveAction;
+      });
+
+      ["studioCommand", "studioNumber", "studioScene", "studioPreset", "studioTitle"].forEach(id => {
         byId(id).oninput = saveAction;
         byId(id).onchange = saveAction;
       });
@@ -1867,6 +1928,14 @@
           rowTitle: byId("guestsListRow").value
         };
         renderGuestsListSettings();
+      } else if (actionUuid === "ninja.vdo.streamdeck.live-studio") {
+        actionSettings = {
+          command: byId("studioCommand").value,
+          scene: studioState() ? byId("studioScene").value : byId("studioNumber").value,
+          preset: byId("studioPreset").value,
+          title: byId("studioTitle").value
+        };
+        renderStudioSettings();
       } else if (actionUuid === "ninja.vdo.streamdeck.mixer-control") {
         const command = byId("mixerCommand").value;
         const targetMode = byId("mixerTargetMode").value;
@@ -1985,9 +2054,13 @@
       send({ event: "setSettings", action: actionUuid, context: propertyInspectorContext, payload: actionSettings });
     }
 
+    function needsRoom(type) {
+      return type === "director" || type === "studio" || type === "scene";
+    }
+
     function renderLinkBuilder() {
       const type = byId("pageType").value || "director";
-      byId("roomGroup").classList.toggle("hidden", !(type === "director" || type === "scene"));
+      byId("roomGroup").classList.toggle("hidden", !needsRoom(type));
       byId("streamGroup").classList.toggle("hidden", !(type === "push" || type === "view"));
       byId("sceneGroup").classList.toggle("hidden", type !== "scene");
       byId("customUrlGroup").classList.toggle("hidden", type !== "custom");
@@ -2002,6 +2075,7 @@
       const hasKey = !!key && !/^https?:/i.test(key);
       byId("copyKey").disabled = !hasKey;
       byId("hideKey").disabled = !key;
+      byId("openUrl").textContent = type === "studio" ? "Open Live Studio" : "Open VDO.Ninja";
       byId("openUrl").disabled = !ready;
       byId("copyUrl").disabled = !ready;
       byId("showQr").disabled = !ready;
@@ -2025,7 +2099,7 @@
       const key = (byId("apiKey").value || "").trim();
       if (!key || /^https?:/i.test(key)) return false;
       const type = byId("pageType").value || "director";
-      if ((type === "director" || type === "scene") && !(byId("roomName").value || "").trim()) return false;
+      if (needsRoom(type) && !(byId("roomName").value || "").trim()) return false;
       if ((type === "push" || type === "view") && !(byId("streamId").value || "").trim()) return false;
       if (type === "scene" && !(byId("sceneId").value || "").trim()) return false;
       if (type === "custom" && !(byId("customUrl").value || "").trim()) return false;
@@ -2036,7 +2110,7 @@
       if (!(byId("apiKey").value || "").trim()) return "";
       if (/^https?:/i.test(byId("apiKey").value.trim())) return "Paste a full link with an api key, or generate a key above.";
       const type = byId("pageType").value || "director";
-      if ((type === "director" || type === "scene") && !(byId("roomName").value || "").trim()) return "Enter the room name used by VDO.Ninja.";
+      if (needsRoom(type) && !(byId("roomName").value || "").trim()) return "Enter the room name used by VDO.Ninja.";
       if ((type === "push" || type === "view") && !(byId("streamId").value || "").trim()) return "Enter the stream ID used by VDO.Ninja.";
       if (type === "scene" && !(byId("sceneId").value || "").trim()) return "Enter a scene ID or name.";
       if (type === "custom") return "Paste a complete http:// or https:// VDO.Ninja URL.";
@@ -2121,6 +2195,44 @@
     function renderGuestsListSettings() {
       byId("guestsListSceneGroup").classList.toggle("hidden", byId("guestsListScope").value !== "scene");
       renderSceneChoices();
+    }
+
+    function studioState() {
+      if (!latestStatus || latestStatus.state !== "connected" || !latestStatus.capabilities) return null;
+      if (!globalSettings.apiKey || byId("apiKey").value.trim() !== globalSettings.apiKey.trim()) return null;
+      return latestStatus.capabilities.studio || null;
+    }
+
+    function renderStudioSettings() {
+      const studio = studioState();
+      const command = actionSettings.command || "scene";
+      const scene = actionSettings.scene === undefined ? "1" : actionSettings.scene;
+      byId("studioSceneGroup").classList.toggle("hidden", command !== "scene" || !studio);
+      byId("studioNumberGroup").classList.toggle("hidden", command !== "scene" || !!studio);
+      byId("studioPresetGroup").classList.toggle("hidden", command !== "preset");
+      byId("studioNumber").value = scene;
+      if (!studio) return;
+      const select = byId("studioScene");
+      const names = studio.scenes;
+      const missing = !/^[1-9]\d*$/.test(scene) || Number(scene) > names.length;
+      const options = JSON.stringify([names, missing ? scene : null]);
+      if (select.studioOptions !== options) {
+        select.studioOptions = options;
+        select.textContent = "";
+        names.forEach((name, index) => {
+          const option = document.createElement("option");
+          option.value = String(index + 1);
+          option.textContent = (index + 1) + ". " + name;
+          select.appendChild(option);
+        });
+        if (missing) {
+          const option = document.createElement("option");
+          option.value = scene;
+          option.textContent = scene ? "Scene " + scene + " (unavailable)" : "Choose a scene";
+          select.appendChild(option);
+        }
+      }
+      select.value = scene;
     }
 
     function renderMixerSettings() {
@@ -2305,7 +2417,7 @@
     }
 
     function guestCommandSupportsBehavior(command) {
-      return ["mic", "camera", "speaker", "display", "soloVideo", "soloChat", "soloChatBidirectional"].includes(command);
+      return ["mic", "camera", "speaker", "display", "studioStage", "soloVideo", "soloChat", "soloChatBidirectional"].includes(command);
     }
 
     function guestCommandNeedsValue(command) {
@@ -2358,9 +2470,12 @@
         }
 
         const base = normalizeBaseUrl(byId("baseUrl").value.trim() || DEFAULT_BASE_URL);
-        const url = new URL(type === "director" ? "mixer" : "", base);
+        const path = type === "director" ? "mixer" : type === "studio" ? "studio/" : "";
+        const url = new URL(path, base);
         if (type === "director") {
           url.searchParams.set("director", byId("roomName").value.trim() || "ROOM");
+        } else if (type === "studio") {
+          url.searchParams.set("room", byId("roomName").value.trim() || "ROOM");
         } else if (type === "push") {
           url.searchParams.set("push", byId("streamId").value.trim() || "STREAM_ID");
         } else if (type === "view") {
@@ -2504,6 +2619,16 @@
       if (!latestStatus || latestStatus.state !== "connected" || !latestStatus.capabilities) return "";
       if (!globalSettings.apiKey || byId("apiKey").value.trim() !== globalSettings.apiKey.trim()) return "";
       const latestCapabilities = latestStatus.capabilities;
+
+      if (!latestCapabilities.studio && byId("pageType").value === "studio") {
+        return "Before sharing guest or output links, remove any api or osc key from them.";
+      }
+      if (actionUuid === "ninja.vdo.streamdeck.live-studio" && !latestCapabilities.studio && byId("pageType").value !== "custom") {
+        return "Choose Live Studio under Connect VDO.Ninja.";
+      }
+      if (actionUuid === "ninja.vdo.streamdeck.mixer-control" && latestCapabilities.studio && byId("mixerCommand").value === "layout") {
+        return "Use the Live Studio action to switch saved Studio scenes.";
+      }
 
       const actionNeedsDirector =
         actionUuid === "ninja.vdo.streamdeck.guest-command" ||

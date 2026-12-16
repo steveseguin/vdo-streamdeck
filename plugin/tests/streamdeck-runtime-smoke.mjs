@@ -31,6 +31,7 @@ const apiState = {
 	localMuted: false,
 	guestMuted: false,
 	guestVolume: 100,
+	studio: undefined,
 	guestScene1: false
 };
 
@@ -61,6 +62,7 @@ const apiServer = createServer((request, response) => {
 					label: "Director",
 					localStream: true,
 					director: true,
+					studio: apiState.studio,
 					position: 1,
 					slot: 2,
 					audioTrack: true,
@@ -83,6 +85,12 @@ const apiServer = createServer((request, response) => {
 				}
 			})
 		);
+		return;
+	}
+	if (action === "studioScene") {
+		const valid = apiState.studio && target === "2";
+		if (valid) apiState.studio.active = 2;
+		response.end(JSON.stringify(!!valid));
 		return;
 	}
 	if (action === "getGuestList") {
@@ -364,6 +372,28 @@ try {
 	);
 	await waitFor(() => hasEvent("mixer", "showOk"), "mixer success feedback");
 
+	const studioAction = "ninja.vdo.streamdeck.live-studio";
+	const studioSettings = { command: "scene", scene: "2" };
+	appear(studioAction, "studio", "Keypad", studioSettings, 5);
+	keyDown(studioAction, "studio", studioSettings, 5);
+	await waitFor(() => hasEvent("studio", "showAlert"), "Studio key warns on a regular director");
+	assert.equal(apiRequests.some(request => request.action === "studioScene"), false);
+	apiState.studio = { active: 1, scenes: ["Intro", "Interview"], auto: false };
+	await waitFor(() => latestOutput("studio", "setTitle")?.payload.title === "Scene 2\nInterview", "Studio scene name");
+	assert.equal(latestOutput("studio", "setState").payload.state, 0);
+	keyDown(studioAction, "studio", studioSettings, 5);
+	await waitFor(() => hasEvent("studio", "showOk") && latestOutput("studio", "setState")?.payload.state === 1, "Studio scene changes after key press");
+	assert.equal(apiRequests.filter(request => request.action === "studioScene" && request.target === "2").length, 1);
+	apiState.studio = { active: 1, scenes: ["Interview", "Intro"], auto: false };
+	for (const socket of apiWebSockets.clients) socket.send(JSON.stringify({ update: { action: "studio", streamID: "local", value: apiState.studio } }));
+	await waitFor(() => latestOutput("studio", "setTitle")?.payload.title === "Scene 2\nIntro" && latestOutput("studio", "setState")?.payload.state === 0, "Studio scene reorder and manual selection");
+	const beforeRejection = streamDeckMessages.length;
+	keyDown(studioAction, "studio", { command: "previous" }, 5);
+	await waitFor(() => streamDeckMessages.slice(beforeRejection).some(message => message.context === "studio" && message.event === "showAlert"), "Studio rejects a command");
+	assert.equal(streamDeckMessages.slice(beforeRejection).some(message => message.context === "studio" && message.event === "showOk"), false);
+	apiState.studio = undefined;
+	await waitFor(() => latestOutput("studio", "setTitle")?.payload.title === "Studio\nScene 2", "old scene names clear on page change");
+
 	keyDown("ninja.vdo.streamdeck.ptz-key", "ptz-key", ptzKeySettings, 6);
 	await waitFor(
 		() => apiRequests.some(request => request.action === "ptzZoom" && request.target === "1" && request.value === "0.1"),
@@ -389,13 +419,17 @@ try {
 		"guest volume 105 feedback"
 	);
 	await waitFor(() => contextSettings.get("guest-volume")?.value === "105", "guest volume settings persistence", 2500);
+	const beforeVolumePoll = streamDeckMessages.length;
 	await delay(500);
-	const latestVolumeTitle = feedbackValue(latestOutput("guest-volume", "setFeedback")?.payload || {});
-	assert.match(
-		latestVolumeTitle,
-		/^105$/,
-		`Polled VDO state must not snap guest volume back to media volume; latest title was ${JSON.stringify(latestVolumeTitle)}`
+	// Dial.setTitle sends a separate setFeedback with only the title. Check every actual value update.
+	const volumeFeedback = streamDeckMessages.slice(beforeVolumePoll).filter(message =>
+		message.context === "guest-volume" && message.event === "setFeedback" &&
+		(Object.hasOwn(message.payload, "value") || Object.hasOwn(message.payload.payload || {}, "value"))
 	);
+	assert.ok(volumeFeedback.length, "Expected dial feedback after polling guest volume");
+	for (const message of volumeFeedback) {
+		assert.equal(feedbackValue(message.payload), "105", "Polled VDO state must not snap guest volume back to media volume");
+	}
 	assert.equal(apiSocketMessages.some(message => message.action === "volume"), false, "Volume must use reliable HTTP while WS is open");
 
 	dialDown("ninja.vdo.streamdeck.value-dial", "guest-volume", contextSettings.get("guest-volume"), 0);
@@ -472,21 +506,25 @@ try {
 	assert.ok(!shownGuests.some(line => /Director|Co-director|Unpositioned/.test(line)), "List excludes directors, local streams, and entries without API positions");
 	assert.ok(listSvg(listImages().at(-1)).includes('fill="#1e2532"'), "List uses the neutral slate background");
 
-	const updateList = async settings => {
+	const updateList = async (settings, matchesHeader) => {
 		const before = listImages().length;
 		contextSettings.set("guests-list", settings);
 		sendToPlugin({ event: "didReceiveSettings", action: listUuid, context: "guests-list", device: "runtime-device", payload: { settings } });
-		await waitFor(() => listImages().length > before, "guest list settings refresh");
+		// A previous poll or rotation can still be in flight when the inspector changes the scene.
+		await waitFor(() => {
+			const images = listImages();
+			return images.length > before && matchesHeader(listLines(images.at(-1))[0]);
+		}, "guest list settings refresh for " + (settings.scene || "all guests"));
 	};
-	await updateList({ scope: "scene", scene: "custom", headerTitle: "Scene {scene} ({count})" });
+	await updateList({ scope: "scene", scene: "custom", headerTitle: "Scene {scene} ({count})" }, line => line.startsWith("Scene custom"));
 	assert.equal(listLines(listImages().at(-1))[0], "Scene custom (13)", "Named scenes and header counts use current members");
-	await updateList({ scope: "scene", scene: "empty", headerTitle: "Scene\n{scene}\n{count}\n" });
+	await updateList({ scope: "scene", scene: "empty", headerTitle: "Scene\n{scene}\n{count}\n" }, line => line === "Scene");
 	assert.deepEqual(listLines(listImages().at(-1)), ["Scene", "empty", "0", ""], "Template newlines and trailing blank lines use separate SVG baselines");
 	const unchangedImages = listImages().length;
 	await delay(800);
 	assert.equal(listImages().length, unchangedImages, "Unchanged list polling does not resend its image");
 
-	await updateList({});
+	await updateList({}, line => line.includes("Runtime Guest"));
 	holdListSettings = true;
 	await waitFor(() => pendingListSettings.length > 0, "pending Guests List settings request");
 	sendToPlugin({ event: "willDisappear", action: listUuid, context: "guests-list", device: "runtime-device", payload: { controller: "Keypad", settings: {} } });

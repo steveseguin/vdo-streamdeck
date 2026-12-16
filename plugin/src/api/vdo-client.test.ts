@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GlobalSettings, VdoCallback, VdoCommandPayload } from "./types.js";
 import { VdoClient } from "./vdo-client.js";
+import { SessionStore } from "../state/session-store.js";
 
 type VdoClientHarness = VdoClient & {
 	settings: GlobalSettings;
@@ -9,11 +10,35 @@ type VdoClientHarness = VdoClient & {
 	buildEndpoint(protocol: "ws" | "wss" | "http" | "https", defaultPort?: string): string;
 	buildHttpUrl(protocol: "http" | "https", payload: VdoCommandPayload): string;
 	closeSocket(): void;
+	handleMessage(raw: string): void;
 };
 
 describe("VdoClient", () => {
 	afterEach(() => {
 		vi.unstubAllGlobals();
+		vi.restoreAllMocks();
+	});
+
+	it("expires a silent WebSocket page after a full poll and timeout, then accepts a fresh reply", () => {
+		const now = vi.spyOn(Date, "now").mockReturnValue(1000);
+		const client = new VdoClient() as VdoClientHarness;
+		client.settings = { httpFallback: false, requestTimeoutMs: 1500, detailsPollMs: 4000 };
+		const details = JSON.stringify({ callback: { action: "getDetails", result: {} } });
+		client.handleMessage(details);
+		now.mockReturnValue(5000);
+		client.handleMessage(JSON.stringify({ update: { action: "studio", streamID: "local" } }));
+		now.mockReturnValue(10500);
+		client.checkWebSocketPageTimeout();
+		expect(client.connectionState).toBe("connected");
+		now.mockReturnValue(10501);
+		client.checkWebSocketPageTimeout();
+		expect(client.connectionState).toBe("timeout");
+		client.handleMessage(details);
+		expect(client.connectionState).toBe("connected");
+		client.settings.httpFallback = true;
+		now.mockReturnValue(25000);
+		client.checkWebSocketPageTimeout();
+		expect(client.connectionState).toBe("connected");
 	});
 
 	it("treats HTTP relay failed responses as no-page errors", async () => {
@@ -32,6 +57,48 @@ describe("VdoClient", () => {
 
 		await expect(client.sendHttp({ action: "mic", get: "request-1" })).rejects.toThrow("Timed out");
 		expect(client.connectionState).toBe("timeout");
+	});
+
+	it.each([
+		["getDetails", "timeout", "timeout"],
+		["getGuestList", "timeout", "timeout"],
+		["getDetails", "failed", "no-page"],
+		["getGuestList", "failed", "no-page"],
+		["getDetails", "unavailable", "error"]
+	])("keeps fresh Studio keys when an older %s poll returns %s during reload", async (action, reply, state) => {
+		const store = new SessionStore();
+		const client = new VdoClient(() => store.getStudio()) as VdoClientHarness;
+		client.settings = { apiKey: "key", apiHost: "api.example" };
+		client.onState(state => store.setConnectionState(state));
+		client.onCallback(reply => store.applyCallback(reply));
+		const studio = { active: 1, scenes: ["Intro"], auto: true };
+		const details = JSON.stringify({ callback: { action: "getDetails", result: { local: { localStream: true, studio } } } });
+		client.handleMessage(details);
+		vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => new Response(reply, { status: state === "error" ? 503 : 200 })));
+		const oldPoll = client.sendCommand({ action });
+		client.handleMessage(details);
+		await expect(oldPoll).rejects.toThrow();
+		expect(store.getStudio()).toEqual(studio);
+		expect(client.connectionState).toBe("connected");
+		await expect(client.sendCommand({ action })).rejects.toThrow();
+		expect(client.connectionState).toBe(state);
+		expect(store.getStudio()).toBeUndefined();
+	});
+
+	it("still reports timeouts for commands and non-Studio pages with concurrent replies", async () => {
+		vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => new Response("timeout")));
+		for (const action of ["studioScene", "getDetails"]) {
+			const store = new SessionStore();
+			const client = new VdoClient(() => store.getStudio()) as VdoClientHarness;
+			client.settings = { apiKey: "key", apiHost: "api.example" };
+			client.onState(state => store.setConnectionState(state));
+			client.onCallback(reply => store.applyCallback(reply));
+			const pending = client.sendCommand({ action });
+			const studio = action === "studioScene" ? { active: 1, scenes: ["Intro"], auto: true } : undefined;
+			client.handleMessage(JSON.stringify({ callback: { action: "getDetails", result: { local: { localStream: true, studio } } } }));
+			await expect(pending).rejects.toThrow("Timed out");
+			expect(client.connectionState).toBe("timeout");
+		}
 	});
 
 	it("uses HTTP fallback for no-wait commands when WebSocket is closed", async () => {

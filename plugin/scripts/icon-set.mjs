@@ -297,6 +297,19 @@ export const ACTION_ICONS = {
 		shapes: [3, 14].flatMap(x => [3, 14].map(y => ({ type: "rect", x, y, w: 7, h: 7, r: 1, fill: glyph })))
 	},
 
+	// Program monitor and play symbol.
+	studio: {
+		size: 24,
+		shapes: [
+			{ type: "line", x1: 2, y1: 4, x2: 22, y2: 4, width: 2, cap: "round", fill: glyph },
+			{ type: "line", x1: 2, y1: 4, x2: 2, y2: 17, width: 2, cap: "round", fill: glyph },
+			{ type: "line", x1: 22, y1: 4, x2: 22, y2: 17, width: 2, cap: "round", fill: glyph },
+			{ type: "line", x1: 2, y1: 17, x2: 22, y2: 17, width: 2, cap: "round", fill: glyph },
+			{ type: "line", x1: 8, y1: 21, x2: 16, y2: 21, width: 2, cap: "round", fill: glyph },
+			{ type: "polygon", points: [[9.5, 6.5], [16, 10.5], [9.5, 14.5]], fill: glyph }
+		]
+	},
+
 	// Console faders: layouts and slot assignment.
 	mixer: {
 		size: 24,
@@ -384,6 +397,13 @@ export const COMMAND_ICONS = {
 	focus: icon(ring(12,12,6),line(2,3,7,3),line(2,3,2,8),line(17,3,22,3),line(22,3,22,8),line(2,16,2,21),line(2,21,7,21),line(17,21,22,21),line(22,16,22,21)),
 	exposure: icon(ring(12,12,5),...Array.from({length:8},(_,i)=>{const a=i*Math.PI/4;return line(12+8*Math.cos(a),12+8*Math.sin(a),12+10*Math.cos(a),12+10*Math.sin(a));})),
 	layout: ACTION_ICONS.scene,
+	"studio-auto": icon({ ...line(3,21,16,8), width: 3 }, line(4,4,4,10), line(1,7,7,7), line(17,2,17,4), line(16,3,18,3), line(19,13,19,19), line(16,16,22,16)),
+	"studio-duo": icon(rect(2,5,9,14), rect(13,5,9,14)),
+	"studio-pip": icon(line(2,5,22,5), line(2,5,2,19), line(22,5,22,10), line(2,19,10,19), rect(13,13,10,7)),
+	"studio-spotlight": icon(rect(2,3,13,18), rect(17,3,5,4.5), rect(17,9.75,5,4.5), rect(17,16.5,5,4.5)),
+	"studio-nine": icon(...Array.from({ length: 9 }, (_, i) => rect(2 + i % 3 * 7, 2 + Math.floor(i / 3) * 7, 5.5, 5.5))),
+	"studio-rows": icon(rect(2,3,20,4.5), rect(2,9.75,20,4.5), rect(2,16.5,20,4.5)),
+	"studio-vertical": icon(rect(5,2,6,20), rect(13,2,6,20)),
 	slot: icon(line(3,3,21,3),line(3,3,3,21),line(21,3,21,21),line(3,21,21,21),line(12,3,12,21),line(3,12,21,12),rect(14,14,5,5,0)),
 	volume: ACTION_ICONS.mixer
 };

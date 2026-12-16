@@ -16,6 +16,7 @@ Every action targets a VDO.Ninja page opened with `&api=KEY`.
 | Guest Command | Key | Guest control targeted by guest position, stream ID, selected guest, or first held guest. |
 | Guest Scene | Key | Arbitrary scene ID/name toggles, fixed-scene force on/off, and scene membership feedback. |
 | Guests List | Key | Displays connected guests or the members of one scene, with automatic text sizing and rotation for long lists. |
+| Live Studio | Key | Switches Studio scenes by position, advances or goes back, reapplies a scene, or replaces its layout with a preset. |
 | Mixer Control | Key | Layout selection, guest slot assignment, all-guest mute, and a guarded all-guest transfer. |
 | PTZ Key | Key | Local zoom/pan/tilt/focus/exposure and guest zoom/pan/tilt/focus/autofocus. |
 | PTZ Dial | Stream Deck + | Local or guest zoom/pan/tilt/focus, local exposure, and guest autofocus press actions. |
@@ -28,6 +29,8 @@ Beyond the actions themselves:
 
 - The property inspector is setup-first: API key generation, VDO.Ninja link building, copy/open controls, local QR generation, and connection testing. Relay host/protocol, command transport, and polling controls stay under a collapsed advanced section so per-action settings sit immediately after setup.
 - Guest target choices are populated from `getDetails` and `getGuestList`.
+- Live Studio uses the local stream's `studio` data from `getDetails` and `studio` updates. The `studioScene` command accepts a one-based position, `next`, `previous`, or `update`. The `studioPreset` command takes a layout preset name.
+- Guest Command sends `studioStage` with `toggle`, `true` or `false`, or `studioSpotlight` to feature the target guest. Both use the guest's current UUID. Key feedback follows the stream IDs in `studio.stage` and the active preset.
 - Titles accept `{slot}`, `{label}`, `{streamID}`, `{command}`, `{scene}`, and `{state}` tokens where relevant.
 
 ## Build
@@ -59,7 +62,7 @@ Icons are generated. Edit `scripts/icon-set.mjs` and run `npm run assets`; chang
 3. Pick the page to control and enter its room or stream ID.
 4. Open the ready-to-use URL and keep that VDO.Ninja page open.
 5. Press `Test connection`.
-6. Add `Local Control`, `Select Guest`, `Guest Command`, `Guest Scene`, `Guests List`, `Mixer Control`, `PTZ Key`, `PTZ Dial`, `Value Dial`, or `Custom Command` actions.
+6. Add the [actions](#actions) you need.
 
 The manifest targets the Node 20 runtime bundled with Stream Deck 6.9+; newer local Node versions work for development.
 
@@ -163,6 +166,6 @@ See the [illustrative icon preview](../docs/assets/command-icons-preview.png). I
 
 ### Version requirements
 
-- `Activate Guest` requires VDO.Ninja v30.2+. Every other current-only API dependency has a legacy-safe plugin fallback.
+- `Activate Guest` requires VDO.Ninja v30.2+. Studio Stage and Studio Spotlight require a Live Studio page that reports `studio.stage`.
 
 See [`../docs/runtime-comparison-audit.md`](../docs/runtime-comparison-audit.md) for the current comparison against VDO.Ninja's local signaling and callback paths.

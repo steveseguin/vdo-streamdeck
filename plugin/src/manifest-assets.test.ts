@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { GUEST_COMMANDS, LOCAL_CONTROLS } from "./api/command-registry.js";
+import { GUEST_COMMANDS, LOCAL_CONTROLS, STUDIO_PRESETS } from "./api/command-registry.js";
 import { MIXER_ICONS, PTZ_ICONS } from "./actions/command-icon.js";
 
 /**
@@ -29,6 +29,7 @@ const referenced = new Set<string>([
 	...Array.from(new Set([
 		...Object.values(LOCAL_CONTROLS).map(command => command.icon),
 		...Object.values(GUEST_COMMANDS).map(command => command.icon),
+		...Object.values(STUDIO_PRESETS).map(preset => preset.icon),
 		...Object.values(MIXER_ICONS), ...Object.values(PTZ_ICONS)
 	])).flatMap(icon => ["on", "off", "neutral"].map(state => `imgs/command-${icon}-${state}`)),
 	manifest.Icon,

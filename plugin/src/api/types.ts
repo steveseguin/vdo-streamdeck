@@ -17,7 +17,7 @@ export interface GlobalSettings extends JsonObject {
 	requestTimeoutMs?: number;
 	detailsPollMs?: number;
 	setupBaseUrl?: string;
-	setupPageType?: "director" | "push" | "view" | "scene" | "custom";
+	setupPageType?: "director" | "studio" | "push" | "view" | "scene" | "custom";
 	setupRoom?: string;
 	setupStreamId?: string;
 	setupScene?: string;
@@ -57,6 +57,15 @@ export interface VdoClientMessage extends JsonObject {
 	msg?: JsonObject;
 }
 
+export interface StudioState extends JsonObject {
+	scenes: string[];
+	active: number;
+	auto: boolean;
+	preset?: string;
+	stage?: string[];
+	revision?: number;
+}
+
 export interface StreamState extends JsonObject {
 	streamID: string;
 	UUID?: string;
@@ -80,6 +89,7 @@ export interface StreamState extends JsonObject {
 	position?: number | null;
 	slot?: number | boolean;
 	slotmode?: number | boolean;
+	studio?: StudioState;
 	ptz?: boolean;
 	ptzSlider?: boolean;
 	remote?: boolean;
@@ -183,6 +193,13 @@ export interface MixerControlSettings extends JsonObject {
 	transferRoom?: string;
 	title?: string;
 	dangerousConfirm?: boolean;
+}
+
+export interface StudioSettings extends JsonObject {
+	command?: "scene" | "next" | "previous" | "preset" | "update";
+	scene?: string;
+	preset?: string;
+	title?: string;
 }
 
 export interface ValueDialSettings extends JsonObject {

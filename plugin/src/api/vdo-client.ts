@@ -1,7 +1,7 @@
 import WebSocket from "ws";
 import type { JsonObject, JsonValue } from "@elgato/utils";
 import { DEFAULT_API_HOST, normalizeGlobalSettings } from "./settings.js";
-import type { ConnectionStateName, GlobalSettings, VdoCallback, VdoClientMessage, VdoCommandPayload, VdoUpdate } from "./types.js";
+import type { ConnectionStateName, GlobalSettings, StudioState, VdoCallback, VdoClientMessage, VdoCommandPayload, VdoUpdate } from "./types.js";
 
 type Listener<T> = (payload: T) => void;
 
@@ -15,6 +15,7 @@ export class VdoClient {
 	private skippedRealtimeCommands = 0;
 	private connectionGeneration = 0;
 	private checkingHttpGeneration: number | undefined;
+	private lastPageReply = 0;
 	private listeners = {
 		state: new Set<Listener<ConnectionStateName>>(),
 		callback: new Set<Listener<VdoCallback>>(),
@@ -22,12 +23,20 @@ export class VdoClient {
 		message: new Set<Listener<VdoClientMessage>>()
 	};
 
+	constructor(private readonly getStudio?: () => StudioState | undefined) {}
+
 	get connectionState(): ConnectionStateName {
 		return this.state;
 	}
 
 	get currentSettings(): GlobalSettings {
 		return this.settings;
+	}
+
+	checkWebSocketPageTimeout(): void {
+		if (this.settings.httpFallback !== false || this.state !== "connected") return;
+		const grace = (this.settings.detailsPollMs || 5000) + (this.settings.requestTimeoutMs || 5000);
+		if (Date.now() - this.lastPageReply > grace) this.setState("timeout");
 	}
 
 	getTransportStats(): JsonObject {
@@ -198,6 +207,13 @@ export class VdoClient {
 			throw new Error("Missing VDO.Ninja API key");
 		}
 		const protocol = this.settings.useTls === false ? "http" : "https";
+		// A poll sent during a reload can fail after Studio has sent fresh scene data.
+		const poll = payload.action === "getDetails" || payload.action === "getGuestList";
+		const studio = poll && this.getStudio?.();
+		const reportFailure = (state: "timeout" | "error" | "no-page") => {
+			const current = poll && this.getStudio?.();
+			if (!current || current === studio) this.setState(state);
+		};
 		const controller = new AbortController();
 		const timeout = setTimeout(() => controller.abort(), this.settings.requestTimeoutMs || 5000);
 		let response: Response;
@@ -208,10 +224,10 @@ export class VdoClient {
 		} catch (error) {
 			this.assertCurrentConnection(generation);
 			if (controller.signal.aborted) {
-				this.setState("timeout");
+				reportFailure("timeout");
 				throw new Error(`Timed out waiting for ${payload.action} HTTP response`);
 			}
-			this.setState("error");
+			reportFailure("error");
 			throw error;
 		} finally {
 			clearTimeout(timeout);
@@ -219,15 +235,15 @@ export class VdoClient {
 		this.assertCurrentConnection(generation);
 		const trimmed = text.trim();
 		if (!response.ok) {
-			this.setState("error");
+			reportFailure("error");
 			throw new Error(`VDO.Ninja API HTTP request failed with ${response.status}`);
 		}
 		if (trimmed === "failed") {
-			this.setState("no-page");
+			reportFailure("no-page");
 			throw new Error("No VDO.Ninja page is joined to this API key");
 		}
 		if (trimmed === "timeout") {
-			this.setState("timeout");
+			reportFailure("timeout");
 			throw new Error(`Timed out waiting for ${payload.action} callback`);
 		}
 		let result: JsonValue = text;
@@ -387,6 +403,7 @@ export class VdoClient {
 	}
 
 	private setState(state: ConnectionStateName): void {
+		if (state === "connected") this.lastPageReply = Date.now();
 		if (this.state === state) {
 			return;
 		}

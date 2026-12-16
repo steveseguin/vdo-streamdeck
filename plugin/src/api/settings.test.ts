@@ -8,10 +8,19 @@ import {
 	normalizePtzDialSettings,
 	normalizePtzKeySettings,
 	normalizeSelectGuestSettings,
+	normalizeStudioSettings,
 	normalizeValueDialSettings
 } from "./settings.js";
 
 describe("settings normalization", () => {
+	it("defaults a fresh Live Studio key to scene one without silently redirecting a cleared scene", () => {
+		expect(normalizeStudioSettings(undefined)).toEqual({ command: "scene", scene: "1", preset: "", title: "" });
+		expect(normalizeStudioSettings({ scene: "" }).scene).toBe("");
+		expect(normalizeStudioSettings({ command: "preset", preset: " duo ", title: "{label}\n{scene}" })).toMatchObject({
+			command: "preset", preset: "duo", title: "{label}\n{scene}"
+		});
+	});
+
 	it("enables the HTTP API route by default", () => {
 		expect(normalizeGlobalSettings(undefined).httpFallback).toBe(true);
 		expect(normalizeGlobalSettings({ httpFallback: false }).httpFallback).toBe(false);

@@ -67,6 +67,7 @@ export class ConnectionStatusAction extends SingletonAction<ConnectionStatusSett
 }
 
 function pageIdentity(): string {
+	if (sessionStore.getStudio()) return "Studio";
 	const local = sessionStore.getLocalStream();
 	if (!local) {
 		return "";

@@ -8,10 +8,12 @@ import {
 	buildPtzDialPayloads,
 	buildPtzDialPushPayloads,
 	buildPtzKeyPayloads,
+	buildStudioPayload,
 	buildValueDialPayload,
 	clampValueDialNumber,
 	GUEST_COMMANDS,
 	LOCAL_CONTROLS,
+	STUDIO_PRESETS,
 	nextValueDialValue,
 	getGuestCommandDefinition,
 	getLocalControlDefinition,
@@ -19,6 +21,26 @@ import {
 } from "./command-registry.js";
 
 describe("command registry", () => {
+	it("uses Live Studio scene positions and lets Studio resolve relative changes", () => {
+		expect(buildStudioPayload({})).toEqual({ action: "studioScene", value: 1 });
+		expect(buildStudioPayload({ command: "scene", scene: "3" })).toEqual({ action: "studioScene", value: 3 });
+		for (const command of ["next", "previous", "update"] as const) {
+			expect(buildStudioPayload({ command, scene: "3" })).toEqual({ action: "studioScene", value: command });
+		}
+		for (const scene of ["", "0", "-1", "2.5", "1e4", "1a", "9007199254740992"]) {
+			expect(() => buildStudioPayload({ command: "scene", scene })).toThrow("Invalid Studio scene");
+		}
+	});
+
+	it("requires an explicit Live Studio layout preset", () => {
+		for (const preset of Object.keys(STUDIO_PRESETS)) {
+			expect(buildStudioPayload({ command: "preset", preset })).toEqual({ action: "studioPreset", value: preset });
+		}
+		for (const preset of ["", "unknown", "constructor", undefined]) {
+			expect(() => buildStudioPayload({ command: "preset", preset })).toThrow("Choose a Studio preset");
+		}
+	});
+
 	it("builds a payload for every local control exposed by the plugin", () => {
 		for (const definition of Object.values(LOCAL_CONTROLS)) {
 			expect(() => buildLocalControlPayload({ command: definition.id, behavior: "toggle" }), definition.id).not.toThrow();

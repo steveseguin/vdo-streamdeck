@@ -105,7 +105,7 @@
 		.band { background: var(--bg-raised); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
 
 		/* Actions grid */
-		.grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+		.grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 		.card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
 		.card h3 { font-size: 16px; margin: 14px 0 6px; font-weight: 650; }
 		.card p { margin: 0; color: var(--text-2); font-size: 14.5px; line-height: 1.55; }
@@ -209,7 +209,7 @@
 				<div class="section-head">
 					<p class="kicker">What you can control</p>
 					<h2>Keys and dials for VDO.Ninja</h2>
-					<p>All 11 actions share one connection. Use Select Guest to switch several controls to the same guest at once.</p>
+					<p>All 12 actions share one connection. Use Select Guest to switch several controls to the same guest at once.</p>
 				</div>
 				<div class="grid">
 					<div class="card"><div class="tile"><img src="plugin/imgs/actions/connection.svg" alt=""></div><h3>Connection Status</h3><p>Set up the connection once and see at a glance whether your page is answering.</p></div>
@@ -218,8 +218,10 @@
 					<div class="card"><div class="tile"><img src="plugin/imgs/actions/select.svg" alt=""></div><h3>Select Guest</h3><p>Pick who your other keys control, or step to the next or previous guest.</p></div>
 					<div class="card"><div class="tile"><img src="plugin/imgs/actions/scene.svg" alt=""></div><h3>Guest Scene</h3><p>Add or remove a guest from a scene. The key stays lit while they are in it.</p></div>
 					<div class="card"><div class="tile"><img src="plugin/imgs/actions/list.svg" alt=""></div><h3>Guests List</h3><p>See who has joined, or who is in a scene, right on a key.</p></div>
+					<div class="card"><div class="tile"><img src="plugin/imgs/actions/studio.svg" alt=""></div><h3>Live Studio</h3><p>Switch saved scenes, step through a show, or apply a layout preset. The active scene's key lights up.</p></div>
 					<div class="card"><div class="tile"><img src="plugin/imgs/actions/mixer.svg" alt=""></div><h3>Mixer Control</h3><p>Change the layout, assign mixer slots, mute everyone, or move all guests to another room.</p></div>
-					<div class="card"><div class="tile"><img src="plugin/imgs/actions/ptz.svg" alt=""></div><h3>PTZ Key and Dial</h3><p>Pan, tilt, zoom, and focus supported cameras, with smooth control on Stream Deck + dials.</p></div>
+					<div class="card"><div class="tile"><img src="plugin/imgs/actions/ptz.svg" alt=""></div><h3>PTZ Key</h3><p>Move a supported camera, zoom in or out, or adjust focus at the press of a key.</p></div>
+					<div class="card"><div class="tile"><img src="plugin/imgs/actions/ptz.svg" alt=""></div><h3>PTZ Dial</h3><p>Turn a Stream Deck + dial for fine control of pan, tilt, zoom, or focus.</p></div>
 					<div class="card"><div class="tile"><img src="plugin/imgs/actions/value.svg" alt=""></div><h3>Value Dial</h3><p>Turn to adjust volume, audio panning, bitrate, or buffer delay. Press to reset.</p></div>
 					<div class="card"><div class="tile"><img src="plugin/imgs/actions/custom.svg" alt=""></div><h3>Custom Command</h3><p>Send any VDO.Ninja API command for advanced setups.</p></div>
 				</div>
@@ -236,8 +238,8 @@
 					</div>
 					<ol class="step-list">
 						<li><div><h3>Install</h3><p>Download <span class="ui">ninja.<wbr>vdo.<wbr>streamdeck.<wbr>streamDeckPlugin</span> and double-click it. Stream Deck adds the VDO.Ninja actions.</p></div></li>
-						<li><div><h3>Connect</h3><p>Drag <span class="ui">Connection Status</span> onto a key, click <span class="ui">Generate secure key</span>, enter your room name, and click <span class="ui">Open VDO.Ninja</span>.</p></div></li>
-						<li><div><h3>Add your controls</h3><p>Keep the browser tab open. Once you see <span class="ui">VDO.Ninja page answered</span>, drag in the keys and dials you need.</p></div></li>
+						<li><div><h3>Connect</h3><p>Drag <span class="ui">Connection Status</span> onto a key and click <span class="ui">Generate secure key</span>. Choose <span class="ui">Live Studio</span> or <span class="ui">Director mixer room</span>, enter your room name, and open the link.</p></div></li>
+						<li><div><h3>Add your controls</h3><p>Keep the browser tab open. When the page answers, drag in the keys and dials you need.</p></div></li>
 					</ol>
 				</div>
 				<img class="shot" src="docs/assets/property-inspector-setup.png" width="420" alt="The connection panel in Stream Deck: a key field with a Generate secure key button, a page link builder, and a Test connection button" loading="lazy">

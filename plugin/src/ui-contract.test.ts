@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { GUEST_COMMANDS, LOCAL_CONTROLS } from "./api/command-registry.js";
+import { GUEST_COMMANDS, LOCAL_CONTROLS, STUDIO_PRESETS } from "./api/command-registry.js";
 
 const pluginRoot = join(import.meta.dirname, "..");
 const inspector = readFileSync(join(pluginRoot, "ui", "action-settings.html"), "utf8");
@@ -43,6 +43,7 @@ describe("property inspector contract", () => {
 			"guestTitle",
 			"sceneTitle",
 			"mixerTitle",
+			"studioTitle",
 			"ptzTitle",
 			"ptzDialTitle",
 			"valueDialTitle",
@@ -59,9 +60,13 @@ describe("property inspector contract", () => {
 		}
 	});
 
-	it("keeps local and guest command choices aligned with the runtime registry", () => {
+	it("keeps control choices aligned with the runtime registry", () => {
 		expect(selectOptionValues("localCommand")).toEqual(Object.keys(LOCAL_CONTROLS));
 		expect(selectOptionValues("guestCommand")).toEqual(Object.keys(GUEST_COMMANDS));
+		expect(selectOptionValues("studioPreset")).toEqual(["", ...Object.keys(STUDIO_PRESETS)]);
+		for (const [preset, definition] of Object.entries(STUDIO_PRESETS)) {
+			expect(inspector).toContain(`<option value="${preset}">${definition.label}</option>`);
+		}
 	});
 
 	it("keeps first-run setup focused and advanced transport controls collapsed", () => {
@@ -151,6 +156,107 @@ describe("property inspector contract", () => {
 
 		expect(harness.socket.sent.some(message => message.includes('"type":"openUrl"'))).toBe(true);
 		expect(harness.socket.sent.some(message => message.includes('"type":"testConnection"'))).toBe(true);
+	});
+
+	it("builds a private Live Studio link for the room under the chosen installation", () => {
+		expect(selectOptionValues("pageType")).toContain("studio");
+		const harness = createInspectorHarness();
+		harness.connect();
+		harness.socket.onopen();
+		const field = (id: string) => harness.elements.get(id)!;
+		harness.socket.onmessage({ data: JSON.stringify({
+			event: "didReceiveGlobalSettings",
+			payload: { settings: { apiKey: "test+key", setupPageType: "studio", setupBaseUrl: "example.test/alpha", setupScene: "2", setupStreamId: "camera" } }
+		}) });
+		expect(field("roomGroup").classList.contains("hidden")).toBe(false);
+		for (const id of ["sceneGroup", "streamGroup", "customUrlGroup"]) expect(field(id).classList.contains("hidden")).toBe(true);
+		for (const id of ["openUrl", "copyUrl", "showQr"]) expect(field(id).disabled).toBe(true);
+		expect(field("linkHelp").textContent).toContain("room name");
+
+		field("roomName").value = " interview & guests ";
+		field("roomName").oninput?.();
+		const link = new URL(field("generatedUrl").value);
+		expect(link.origin + link.pathname).toBe("https://example.test/alpha/studio/");
+		expect(Object.fromEntries(link.searchParams)).toEqual({ room: "interview & guests", api: "test+key" });
+		expect(field("generatedUrl").type).toBe("password");
+		expect(field("openUrl").textContent).toBe("Open Live Studio");
+		expect(JSON.parse(harness.socket.sent.at(-1)!).payload.setupPageType).toBe("studio");
+		field("openUrl").onclick?.();
+		expect(JSON.parse(harness.socket.sent.at(-1)!).payload).toEqual({ type: "openUrl", url: link.href });
+
+		field("pageType").value = "director";
+		field("pageType").onchange?.();
+		expect(new URL(field("generatedUrl").value).pathname).toBe("/alpha/mixer");
+		expect(field("openUrl").textContent).toBe("Open VDO.Ninja");
+	});
+
+	it("follows Studio scene positions through reorders, deletions and page changes", () => {
+		const harness = createInspectorHarness({ action: "live-studio", settings: { command: "scene", scene: "2" } });
+		harness.connect();
+		harness.socket.onopen();
+		const field = (id: string) => harness.elements.get(id)!;
+		expect(field("pageType").value).toBe("studio");
+		expect(field("studioNumber").value).toBe("2");
+		harness.socket.onmessage({ data: JSON.stringify({
+			event: "didReceiveGlobalSettings", payload: { settings: { apiKey: "test-key", setupPageType: "director" } }
+		}) });
+		expect(field("pageType").value).toBe("director");
+		const report = (scenes?: string[]) => harness.socket.onmessage({ data: JSON.stringify({
+			event: "sendToPropertyInspector", payload: { type: "status", state: "connected", ok: true,
+				capabilities: { director: true, studio: scenes && { scenes, active: 1, auto: false } } }
+		}) });
+		report();
+		expect(field("capabilityHint").textContent).toContain("Live Studio");
+		report(["Intro", "Interview"]);
+		const select = field("studioScene");
+		expect(field("capabilityHint").textContent).toBe("");
+		expect(field("studioNumberGroup").classList.contains("hidden")).toBe(true);
+		expect(select.options.map(o => o.textContent)).toEqual(["1. Intro", "2. Interview"]);
+		expect(select.value).toBe("2");
+		const first = select.options[0];
+		report(["Intro", "Interview"]);
+		expect(select.options[0]).toBe(first);
+		report(["Interview", "Intro"]);
+		expect(select.options[1].textContent).toBe("2. Intro");
+		report(["Interview"]);
+		expect(select.value).toBe("2");
+		expect(select.options[1].textContent).toContain("unavailable");
+		select.value = "1";
+		select.onchange?.();
+		expect(JSON.parse(harness.socket.sent.at(-1)!).payload.scene).toBe("1");
+		field("studioCommand").value = "preset";
+		field("studioCommand").onchange?.();
+		expect(field("studioPresetGroup").classList.contains("hidden")).toBe(false);
+		field("studioPreset").value = "duo";
+		field("studioPreset").onchange?.();
+		expect(JSON.parse(harness.socket.sent.at(-1)!).payload).toMatchObject({ command: "preset", preset: "duo", scene: "1" });
+		report();
+		field("studioCommand").value = "scene";
+		field("studioCommand").onchange?.();
+		expect(field("studioNumberGroup").classList.contains("hidden")).toBe(false);
+		expect(field("studioNumber").value).toBe("1");
+	});
+
+	it("keeps Mixer layouts separate from saved Studio scenes and warns on older pages", () => {
+		const harness = createInspectorHarness({ action: "mixer-control", settings: { command: "layout" } });
+		harness.connect();
+		harness.socket.onopen();
+		const field = (id: string) => harness.elements.get(id)!;
+		harness.socket.onmessage({ data: JSON.stringify({
+			event: "didReceiveGlobalSettings", payload: { settings: { apiKey: "test-key", setupPageType: "studio" } }
+		}) });
+		const report = (studio?: object) => harness.socket.onmessage({ data: JSON.stringify({
+			event: "sendToPropertyInspector", payload: { type: "status", state: "connected", ok: true, capabilities: { director: true, studio } }
+		}) });
+		report();
+		expect(field("statusText").textContent).toContain("scene controls unavailable");
+		expect(field("capabilityHint").textContent).toContain("guest or output links");
+		report({ scenes: ["Intro"], active: 1, auto: true });
+		expect(field("capabilityHint").textContent).toContain("Live Studio action");
+		expect(field("mixerCommand").value).toBe("layout");
+		field("mixerCommand").value = "muteAllGuests";
+		field("mixerCommand").onchange?.();
+		expect(field("capabilityHint").textContent).toBe("");
 	});
 
 	it("keeps incomplete base URLs recoverable and independent of existing URLs", () => {
@@ -417,7 +523,7 @@ function escapeRegExp(value: string): string {
 
 function selectOptionValues(id: string): string[] {
 	const select = inspector.match(new RegExp(`<select\\b[^>]*id=["']${escapeRegExp(id)}["'][^>]*>([\\s\\S]*?)<\\/select>`, "i"))?.[1] || "";
-	return Array.from(select.matchAll(/<option\b[^>]*value="([^"]+)"/gi), match => match[1]);
+	return Array.from(select.matchAll(/<option\b[^>]*value="([^"]*)"/gi), match => match[1]);
 }
 
 function createInspectorHarness(options: { clipboardFails?: boolean; copyResult?: boolean; action?: string; settings?: Record<string, unknown> } = {}): {

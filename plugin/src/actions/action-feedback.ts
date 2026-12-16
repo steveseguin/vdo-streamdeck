@@ -96,6 +96,10 @@ function errorMessage(reason: FailureReason, error: unknown): string {
 		return "The connection is unavailable. Open the VDO.Ninja page and test the connection before trying again.";
 	}
 	if (message.startsWith("Named scene on/off requires live scene state")) return "Scene state is unavailable. Choose Toggle, or use a page that reports live scene membership.";
+	if (message === "Studio unavailable") return "Open Live Studio with this connection key and test the connection.";
+	if (message === "Invalid Studio scene") return "Choose a scene from the current Live Studio scene list.";
+	if (message === "Choose a Studio preset") return "Choose a layout preset for this key.";
+	if (message === "Studio command rejected") return "Live Studio could not apply this change. Check the scene and its sources.";
 	if (message === "Slot assignment requires a guest target") return "No guest available for this target. Check the guest position or select a guest first.";
 	if (message === "Mute all requires at least one guest" || message === "Transfer all requires at least one guest") return "No guests are available. Wait for a guest to join the connected director page.";
 	if (message === "Transfer all requires a destination room") return "Enter a destination room in this action's settings.";

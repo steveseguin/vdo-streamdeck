@@ -10,6 +10,7 @@ import type {
 	PtzDialSettings,
 	PtzKeySettings,
 	SelectGuestSettings,
+	StudioSettings,
 	ValueDialSettings
 } from "./types.js";
 
@@ -118,6 +119,16 @@ export function normalizePtzDialSettings(settings: Partial<PtzDialSettings> | un
 		invert: settings?.invert === true,
 		pushAction,
 		disableAutofocus: settings?.disableAutofocus === true,
+		title: titleOrEmpty(settings?.title)
+	};
+}
+
+export function normalizeStudioSettings(settings: Partial<StudioSettings> | undefined): StudioSettings {
+	const command = settings?.command;
+	return {
+		command: command === "next" || command === "previous" || command === "preset" || command === "update" ? command : "scene",
+		scene: settings?.scene === undefined ? "1" : stringOrEmpty(settings.scene),
+		preset: stringOrEmpty(settings?.preset),
 		title: titleOrEmpty(settings?.title)
 	};
 }

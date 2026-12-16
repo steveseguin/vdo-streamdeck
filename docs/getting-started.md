@@ -1,10 +1,10 @@
 # Set Up VDO.Ninja on Stream Deck
 
-Control your mic, guests, and Mixer layouts from Stream Deck. Keep VDO.Ninja open in your browser; you can work in OBS or another app while pressing the buttons.
+Control your mic, guests, Live Studio scenes, and Mixer layouts from Stream Deck. Keep VDO.Ninja open in your browser while you work in OBS or another app.
 
 **[① Install](#install) → [② Connect](#connect-your-page) → [③ Add a button](#add-controls)**
 
-Already connected? Jump to [Mixer layouts](#mixer-slots-and-layouts), [guest controls](#choose-a-guest), or [troubleshooting](#troubleshooting).
+Already connected? Jump to [Live Studio](#live-studio), [Mixer layouts](#mixer-slots-and-layouts), [guest controls](#choose-a-guest), or [troubleshooting](#troubleshooting).
 
 <a id="install"></a>
 
@@ -34,9 +34,12 @@ Click **Generate secure key**.
 
 🔒 **Keep the key private.** It allows remote control of your page. The generated link and QR code contain it too.
 
-### Open your Mixer room
+### Open your room
 
-Leave **Director mixer room** selected, enter your **Room name**, then click **Open VDO.Ninja**. Finish opening the room in your browser.
+Under **Page to control**, choose your page and enter your **Room name**.
+
+- For the web Studio, choose **Live Studio** and click **Open Live Studio**.
+- For Mixer, choose **Director mixer room** and click **Open VDO.Ninja**.
 
 <img src="assets/guide-open-mixer.png" width="420" alt="Page settings: Director mixer room is selected, the example room is my-interview, and the Open VDO.Ninja button is below the hidden page link.">
 
@@ -46,7 +49,7 @@ Already have a page open? Use [an existing page](#use-an-existing-page-or-a-came
 
 Keep the browser tab open. The status at the top of the settings panel updates automatically. Click **Test connection** to check again.
 
-✅ **Ready:** the panel says **VDO.Ninja page answered** and the Connection Status key turns green.
+The Connection Status key turns green when the page answers. Look for **Live Studio answered** to confirm the plugin can control Studio scenes.
 
 All VDO.Ninja buttons and dials share this connection, including those on other Stream Deck profiles. You only need to set it up once.
 
@@ -72,6 +75,7 @@ Press the key to mute or unmute that page's microphone. The page must have a mic
 
 | I want to… | Add this action | Choose these settings |
 | --- | --- | --- |
+| Switch a saved Studio scene | **Live Studio** | **Switch scene**, then [choose a scene](#live-studio). |
 | Switch a Mixer layout | **Mixer Control** | **Mixer layout**, then a layout number. [See below](#mixer-slots-and-layouts). |
 | Mute a guest | **Guest Command** | **Mic**, choose the guest, then **Turn off**. |
 | Toggle my camera | **Local Control** | **Camera** → **Toggle**. |
@@ -100,6 +104,26 @@ Reload, hangup, recovery, and transfer actions ask for a second press by default
 A warning flash means you should select the button and read **Last action** in its settings. Check the VDO.Ninja page before repeating a command whose reply was missing.
 
 ---
+
+## Live Studio
+
+1. Open **Live Studio** from Connection Status and arrange your scenes in the browser.
+2. Drag **Live Studio** onto a key. Choose **Switch scene** and pick a scene from the list.
+3. Press the key to switch. The active scene's key lights up, including when you switch in the browser.
+
+<img src="assets/guide-live-studio.png" width="350" alt="Live Studio settings with Switch scene set to 2. Interview."> <img src="assets/guide-studio-keys.png" width="350" alt="Example keys for three scenes, previous, next, update, and ten layout presets. Interview and Auto are active.">
+
+Keys follow positions in the scene list. If you move a scene, check the names on your keys. You can also enter a scene number before connecting, starting at 1.
+
+**Next scene** and **Previous scene** wrap around the list. **Update scene** sends the current layout to the output again.
+
+**Apply layout preset** rearranges the guests on stage. Use **Duplicate** in Studio first to keep the original layout.
+
+To bring your panel back after **Solo** or **Side by Side**, enable **Design > Restore guests on larger layouts** in Studio. Then press **Grid** or **Spotlight**. Guests you left backstage stay there. **Auto** brings in all connected guests who aren't waiting for activation.
+
+To control one guest at a time, set a **Select Guest** key to **Select next guest**. Add two **Guest Command** keys with **Selected guest** as the target. Use **Studio Stage** to toggle that guest on and off stage, and **Studio Spotlight** to give them the largest tile. **Activate Guest** is for guests waiting to enter the room.
+
+To reuse Mixer layouts, choose **Export all scenes and settings to disk** in Mixer, then **Import** in Studio. Studio adds the video layouts as scenes without switching the live scene. Check the guest slots before switching. Mixer effects, media overlays and room settings stay in Mixer.
 
 ## Mixer slots and layouts
 
@@ -144,7 +168,7 @@ For example, **Guest position 2 → Destination mixer slot 1** puts guest G2 int
 
 ### Choose a guest
 
-Guest controls need a director or Mixer page. Choose how a button finds its guest:
+Use Live Studio, Mixer, or the director for guest controls. Choose how a button finds its guest.
 
 | Guest source | Use it when… |
 | --- | --- |
@@ -165,6 +189,7 @@ For a link without `api=`, choose **Existing VDO.Ninja URL** under **Page to con
 | Page to control | Use it for |
 | --- | --- |
 | **Director mixer room** | Guest controls and Mixer layouts. |
+| **Live Studio** | Guest controls, saved Studio scenes, and layout presets. |
 | **Push camera** | Publishing your camera with a stream ID. |
 | **View stream** | A page that watches a stream. |
 | **Scene / clean output** | A room's output scene. |
@@ -217,6 +242,7 @@ For example, volume **100** with step **5** becomes **95** after one countercloc
 | What you see | What to do |
 | --- | --- |
 | **Set API Key** | Finish [connecting your page](#connect-your-page). |
+| **Live Studio scene controls unavailable** | Close other tabs using the key. Open the current web Studio from **Connection Status** and click **Test connection**. On older Studio versions, check for and remove `api` or `osc` from guest and output links before sharing. |
 | **No VDO page / timeout** | Keep the page open, let it load, then **Test connection**. Check that its URL uses the same `api` key. |
 | **Guest missing / no selection** | Check the guest's G number or stream ID. With **Selected guest**, select a guest first. |
 | **Mic / Camera inactive** | Enable that media source on the connected page. A director with no local camera cannot toggle one. |

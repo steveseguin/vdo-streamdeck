@@ -15,8 +15,8 @@ Requires the Stream Deck app **6.9+** on Windows 10+ or macOS 12+, and Stream De
 1. Download **ninja.vdo.streamdeck.streamDeckPlugin** from the latest release, then double-click it to install.
 2. In Stream Deck, drag **Connection Status** onto an empty key.
 3. In the panel below the keys, click **Generate secure key**.
-4. Leave **Director mixer room** selected, enter your room name, and click **Open VDO.Ninja**.
-5. Keep that browser tab open. Wait for **VDO.Ninja page answered** or click **Test connection** to check now.
+4. Choose **Live Studio** or **Director mixer room**, enter your room name, and open the generated link.
+5. Keep that browser tab open. Wait for **Live Studio answered** or **VDO.Ninja page answered**.
 6. Add the controls you need. They share this connection automatically.
 
 All VDO.Ninja actions share **one connection**, across Stream Deck profiles. Changing the key changes the page they control. Already have a page with `api=` in its URL? Paste the full link into **Connection key or VDO.Ninja link**, then test. For a link without an API key, choose **Existing VDO.Ninja URL** and open the generated link.
@@ -41,12 +41,13 @@ The connection panel:
 | **Guest Command** | Control a guest's mic, camera, volume, group, overlays, or transfer. |
 | **Guest Scene** | Add or remove a guest from a scene. |
 | **Guests List** | Show connected guests or the guests in one scene on a key. |
+| **[Live Studio](docs/getting-started.md#live-studio)** | Switch saved scenes, step through a show, or apply a layout preset. |
 | **Mixer Control** | Change layout, assign mixer slots, mute guests, or transfer them. |
 | **PTZ Key / PTZ Dial** | Move a supported camera or adjust zoom, focus, and local exposure. |
 | **Value Dial** | Adjust volume, audio panning, bitrate, or buffer delay. |
 | **Custom Command** | Send an advanced VDO.Ninja API command. |
 
-**Guest position** means G1, G2, and so on in the VDO.Ninja director. A **mixer slot** is where a guest appears in the output. Use a director or mixer page for guest controls.
+**Guest position** means G1, G2, and so on in the VDO.Ninja director. A **mixer slot** is where a guest appears in the output. Guest controls work in Live Studio, Mixer, and the director.
 
 For PTZ, open the camera page with `&ptz` and approve camera-control permission. **Activate Guest** requires VDO.Ninja v30.2 or newer.
 
