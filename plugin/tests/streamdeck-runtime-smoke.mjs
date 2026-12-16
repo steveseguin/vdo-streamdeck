@@ -10,7 +10,7 @@ import { WebSocketServer } from "ws";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const pluginRoot = resolve(__dirname, "..");
-const builtPluginRoot = join(pluginRoot, "ninja.vdo.streamdeck.sdPlugin");
+const builtPluginRoot = process.argv[2] ? resolve(process.argv[2]) : join(pluginRoot, "ninja.vdo.streamdeck.sdPlugin");
 const builtPluginEntry = join(builtPluginRoot, "bin", "plugin.js");
 const apiKey = "runtime-test-key";
 

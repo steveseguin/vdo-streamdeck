@@ -59,11 +59,19 @@ jobs:
             - name: Package plugin
               run: npx --yes @elgato/cli@1.10.5 pack ninja.vdo.streamdeck.sdPlugin --no-update-check
 
+            - name: Check and exercise the exact installable archive
+              run: |
+                  python3 tests/check-package.py "$RUNNER_TEMP/vdo-package"
+                  npm run test:runtime -- "$RUNNER_TEMP/vdo-package/ninja.vdo.streamdeck.sdPlugin"
+                  sha256sum ninja.vdo.streamdeck.streamDeckPlugin > SHA256SUMS.txt
+
             - name: Upload installable plugin
               uses: actions/upload-artifact@v4
               with:
                   name: vdo-ninja-streamdeck-${{ github.sha }}
-                  path: plugin/ninja.vdo.streamdeck.streamDeckPlugin
+                  path: |
+                      plugin/ninja.vdo.streamdeck.streamDeckPlugin
+                      plugin/SHA256SUMS.txt
                   if-no-files-found: error
 
     release:
@@ -88,4 +96,5 @@ jobs:
               run: |
                   gh release view "$GITHUB_REF_NAME" --repo "$GH_REPO" >/dev/null 2>&1 ||
                     gh release create "$GITHUB_REF_NAME" --repo "$GH_REPO" --verify-tag --generate-notes --title "$GITHUB_REF_NAME"
-                  gh release upload "$GITHUB_REF_NAME" dist/ninja.vdo.streamdeck.streamDeckPlugin --repo "$GH_REPO" --clobber
+                  (cd dist && sha256sum --check SHA256SUMS.txt)
+                  gh release upload "$GITHUB_REF_NAME" dist/ninja.vdo.streamdeck.streamDeckPlugin dist/SHA256SUMS.txt --repo "$GH_REPO" --clobber
