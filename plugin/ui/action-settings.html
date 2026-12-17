@@ -861,13 +861,14 @@
       <option value="update">Update scene</option>
     </select>
     <div id="studioSceneGroup">
-      <label for="studioScene">Scene</label>
-      <select id="studioScene"></select>
-      <div class="hint">Follows the scene's position in the list.</div>
+      <label for="studioScene">Scene position</label>
+      <select id="studioScene" aria-describedby="studioSceneHint"></select>
+      <div id="studioSceneHint" class="hint">This key follows the position, not the scene name. Test it after moving or deleting scenes. A fixed custom title can still show the old name.</div>
     </div>
     <div id="studioNumberGroup" class="hidden">
-      <label for="studioNumber">Scene number</label>
-      <input id="studioNumber" type="number" min="1" step="1" placeholder="1">
+      <label for="studioNumber">Scene position</label>
+      <input id="studioNumber" type="number" min="1" step="1" placeholder="1" aria-describedby="studioNumberHint">
+      <div id="studioNumberHint" class="hint">This key follows the position, not the scene name. Test it after moving or deleting scenes. A fixed custom title can still show the old name.</div>
     </div>
     <div id="studioPresetGroup" class="hidden">
       <label for="studioPreset">Layout preset</label>
