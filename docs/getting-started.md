@@ -113,7 +113,7 @@ A warning flash means you should select the button and read **Last action** in i
 
 <img src="assets/guide-live-studio.png" width="350" alt="Live Studio settings with Switch scene set to 2. Interview."> <img src="assets/guide-studio-keys.png" width="350" alt="Example keys for three scenes, previous, next, update, and ten layout presets. Interview and Auto are active.">
 
-Keys follow positions in the scene list. If you move a scene, check the names on your keys. You can also enter a scene number before connecting, starting at 1.
+Keys follow positions in the scene list, not scene names. After moving or deleting scenes, test each affected key in rehearsal. A fixed custom title can still show the old name. You can also enter a scene position before connecting, starting at 1.
 
 **Next scene** and **Previous scene** wrap around the list. **Update scene** sends the current layout to the output again.
 
