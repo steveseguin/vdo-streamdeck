@@ -38,8 +38,8 @@ export class LiveStudioAction extends SingletonAction<StudioSettings> {
 	override async onKeyDown(ev: KeyDownEvent<StudioSettings>): Promise<void> {
 		const settings = normalizeStudioSettings(ev.payload.settings);
 		try {
-			const payload = buildStudioPayload(settings);
 			const studio = sessionStore.getStudio();
+			const payload = buildStudioPayload(settings, studio);
 			if (!studio) throw new Error("Studio unavailable");
 			if (typeof payload.value === "number" && payload.value > studio.scenes.length) throw new Error("Invalid Studio scene");
 
@@ -59,6 +59,8 @@ export class LiveStudioAction extends SingletonAction<StudioSettings> {
 		const studio = sessionStore.getStudio();
 		const command = settings.command;
 		const preset = settings.preset && Object.hasOwn(STUDIO_PRESETS, settings.preset) ? STUDIO_PRESETS[settings.preset] : undefined;
+		const custom = command === "preset" && settings.preset?.startsWith("layout_");
+		const layout = custom ? studio?.layouts?.find(item => item.id === settings.preset) : undefined;
 		let scene = settings.scene || "";
 		let heading = "Studio";
 		let icon = "keyframe";
@@ -67,7 +69,12 @@ export class LiveStudioAction extends SingletonAction<StudioSettings> {
 			heading = "Layout";
 			icon = preset?.icon || "layout";
 			scene = studio ? String(studio.active) : "";
-			active = !!preset && (settings.preset === "auto" ? studio?.auto === true : settings.preset === studio?.preset);
+			if (custom) {
+				heading = studio && !layout ? "Missing" : "Custom";
+				active = !!layout && settings.preset === studio?.activeLayout;
+			} else {
+				active = !!preset && (settings.preset === "auto" ? studio?.auto === true : settings.preset === studio?.preset);
+			}
 		} else if (command === "next" || command === "previous") {
 			heading = command === "next" ? "Next" : "Previous";
 			icon = command === "next" ? "pan-right" : "pan-left";
@@ -87,14 +94,14 @@ export class LiveStudioAction extends SingletonAction<StudioSettings> {
 		const number = scene ? "Scene " + scene : "Scene";
 		let label = name || number;
 		if (command === "preset") {
-			label = preset?.label || "Choose";
+			label = custom ? layout?.name || "Layout" : preset?.label || "Choose";
 		} else if (command === "scene" && studio) {
 			if (!name) heading = "Missing";
 			else if (name !== number) heading = number;
 		}
 		const title = settings.title
 			? applyTemplateTokens(settings.title, { scene, label, state: active ? "On" : "Off" })
-			: fitKeyLabel(heading) + "\n" + (command === "preset" ? label : fitKeyLabel(label));
+			: fitKeyLabel(heading) + "\n" + (command === "preset" && !custom ? label : fitKeyLabel(label));
 		await setCommandIcon(key, icon, true);
 		await key.setState(active ? 1 : 0);
 		await key.setTitle(title);

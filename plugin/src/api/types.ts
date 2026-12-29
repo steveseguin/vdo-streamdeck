@@ -62,6 +62,8 @@ export interface StudioState extends JsonObject {
 	active: number;
 	auto: boolean;
 	preset?: string;
+	layouts?: { id: string; name: string }[];
+	activeLayout?: string;
 	stage?: string[];
 	revision?: number;
 }

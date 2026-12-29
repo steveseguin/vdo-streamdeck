@@ -883,8 +883,9 @@
         <option value="nine">9 Grid</option>
         <option value="rows">Rows</option>
         <option value="vertical">Vertical</option>
+        <optgroup id="studioLayouts" label="Custom" hidden></optgroup>
       </select>
-      <div class="hint">Replaces the current scene's layout.</div>
+      <div class="hint" id="studioPresetHint">Replaces the current scene's layout.</div>
     </div>
     <label for="studioTitle">Title template</label>
     <textarea id="studioTitle" rows="3" spellcheck="false" placeholder="Automatic"></textarea>
@@ -1447,7 +1448,6 @@
         renderGuestsListSettings();
       } else if (actionUuid === "ninja.vdo.streamdeck.live-studio") {
         byId("studioCommand").value = actionSettings.command || "scene";
-        byId("studioPreset").value = actionSettings.preset || "";
         byId("studioTitle").value = actionSettings.title || "";
         renderStudioSettings();
       } else if (actionUuid === "ninja.vdo.streamdeck.mixer-control") {
@@ -2211,6 +2211,35 @@
       byId("studioNumberGroup").classList.toggle("hidden", command !== "scene" || !!studio);
       byId("studioPresetGroup").classList.toggle("hidden", command !== "preset");
       byId("studioNumber").value = scene;
+      const preset = typeof actionSettings.preset === "string" ? actionSettings.preset : "";
+      const custom = preset.startsWith("layout_");
+      const layouts = (studio && studio.layouts) || [];
+      const group = byId("studioLayouts");
+      const unavailable = custom && !layouts.some(item => item.id === preset);
+      const layoutOptions = JSON.stringify([layouts, unavailable ? preset : null]);
+      if (group.studioOptions !== layoutOptions) {
+        group.studioOptions = layoutOptions;
+        group.textContent = "";
+        group.hidden = !layouts.length && !unavailable;
+        for (const layout of layouts) {
+          const option = document.createElement("option");
+          option.value = layout.id;
+          option.textContent = layout.name;
+          group.appendChild(option);
+        }
+        // Keep the binding when a title is edited while Studio is offline.
+        if (unavailable) {
+          const option = document.createElement("option");
+          option.value = preset;
+          option.textContent = "Saved layout (unavailable)";
+          group.appendChild(option);
+        }
+      }
+      byId("studioPreset").value = preset;
+      byId("studioPresetHint").textContent = custom
+        ? "Replaces the current layout, including guest slots and pinned sources."
+        : "Replaces the current scene's layout.";
+      byId("studioPresetHint").hidden = unavailable;
       if (!studio) return;
       const select = byId("studioScene");
       const names = studio.scenes;

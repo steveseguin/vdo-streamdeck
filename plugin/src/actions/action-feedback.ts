@@ -99,6 +99,7 @@ function errorMessage(reason: FailureReason, error: unknown): string {
 	if (message === "Studio unavailable") return "Open Live Studio with this connection key and test the connection.";
 	if (message === "Invalid Studio scene") return "Choose a scene from the current Live Studio scene list.";
 	if (message === "Choose a Studio preset") return "Choose a layout preset for this key.";
+	if (message === "Studio layout unavailable") return "This saved layout is unavailable. Open its Studio show or choose another layout.";
 	if (message === "Studio command rejected") return "Live Studio could not apply this change. Check the scene and its sources.";
 	if (message === "Slot assignment requires a guest target") return "No guest available for this target. Check the guest position or select a guest first.";
 	if (message === "Mute all requires at least one guest" || message === "Transfer all requires at least one guest") return "No guests are available. Wait for a guest to join the connected director page.";

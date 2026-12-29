@@ -45,7 +45,13 @@ export class SessionStore {
 		const studio = this.getLocalStream()?.studio;
 		if (this.connectionState !== "connected" || !studio || !Array.isArray(studio.scenes)) return;
 		if (!Number.isInteger(studio.active) || studio.active < 1 || studio.active > studio.scenes.length) return;
-		if (typeof studio.auto === "boolean" && studio.scenes.every(name => typeof name === "string" && name.trim())) return studio;
+		if (typeof studio.auto !== "boolean" || !studio.scenes.every(name => typeof name === "string" && name.trim())) return;
+		if (studio.layouts !== undefined && (!Array.isArray(studio.layouts) || !studio.layouts.every(item =>
+			item && typeof item.id === "string" && item.id.startsWith("layout_") && typeof item.name === "string" && item.name.trim()
+		))) {
+			return { ...studio, layouts: undefined, activeLayout: undefined };
+		}
+		return studio;
 	}
 
 	getLocalBoolean(field: keyof StreamState): boolean | undefined {

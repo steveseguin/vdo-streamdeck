@@ -8,6 +8,7 @@ import type {
 	PtzKeySettings,
 	StreamChoice,
 	StudioSettings,
+	StudioState,
 	ValueDialSettings,
 	VdoCommandPayload
 } from "./types.js";
@@ -501,9 +502,11 @@ export const STUDIO_PRESETS: Record<string, { label: string; icon: string }> = {
 	vertical: { label: "Vertical", icon: "studio-vertical" }
 };
 
-export function buildStudioPayload(settings: StudioSettings): VdoCommandPayload {
+export function buildStudioPayload(settings: StudioSettings, studio?: StudioState): VdoCommandPayload {
 	if (settings.command === "preset") {
-		if (!settings.preset || !Object.hasOwn(STUDIO_PRESETS, settings.preset)) {
+		if (settings.preset?.startsWith("layout_")) {
+			if (!studio?.layouts?.some(layout => layout.id === settings.preset)) throw new Error("Studio layout unavailable");
+		} else if (!settings.preset || !Object.hasOwn(STUDIO_PRESETS, settings.preset)) {
 			throw new Error("Choose a Studio preset");
 		}
 		return { action: "studioPreset", value: settings.preset };

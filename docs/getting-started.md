@@ -117,13 +117,15 @@ Keys follow positions in the scene list. If you move a scene, check the names on
 
 **Next scene** and **Previous scene** wrap around the list. **Update scene** sends the current layout to the output again.
 
-**Apply layout preset** rearranges the guests on stage. Use **Duplicate** in Studio first to keep the original layout.
+**Apply layout preset** changes the current scene. Choose a preset to rearrange the guests on stage, or pick a saved layout under **Custom** to restore its guest slots and pinned sources. Use **Duplicate** in Studio first to keep the original scene.
+
+To make a reusable layout, click **Save layout** in Studio. The key follows the layout when you rename it. If you delete it, choose another layout for the key.
 
 To bring your panel back after **Solo** or **Side by Side**, enable **Design > Restore guests on larger layouts** in Studio. Then press **Grid** or **Spotlight**. Guests you left backstage stay there. **Auto** brings in all connected guests who aren't waiting for activation.
 
 To control one guest at a time, set a **Select Guest** key to **Select next guest**. Add two **Guest Command** keys with **Selected guest** as the target. Use **Studio Stage** to toggle that guest on and off stage, and **Studio Spotlight** to give them the largest tile. **Activate Guest** is for guests waiting to enter the room.
 
-To reuse Mixer layouts, choose **Export all scenes and settings to disk** in Mixer, then **Import** in Studio. Studio adds the video layouts as scenes without switching the live scene. Check the guest slots before switching. Mixer effects, media overlays and room settings stay in Mixer.
+To reuse Mixer layouts, choose **Export all scenes and settings to disk** in Mixer, then **Import** in Studio. Each layout appears as a scene and a saved layout. Use **Switch scene** to return to the edited scene or **Apply layout preset > Custom** to recall the original arrangement. Check guest slots before going live. Mixer effects, media overlays and room settings stay in Mixer.
 
 ## Mixer slots and layouts
 
